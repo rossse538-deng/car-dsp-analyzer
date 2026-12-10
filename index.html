@@ -1,0 +1,1055 @@
+html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车载DSP功放硬件用料解析</title>
+<style>
+  :root {
+    --bg-main: #060911;
+    --bg-panel: #0d131f;
+    --bg-card: #131c2e;
+    --bg-hover: #1a263d;
+    --border: #22304a;
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --cyan: #06b6d4;
+    --blue: #3b82f6;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.05), transparent 35%),
+      radial-gradient(circle at 88% 85%, rgba(59, 130, 246, 0.05), transparent 35%);
+    min-height: 100vh;
+  }
+
+  .container { max-width: 1380px; margin: 0 auto; padding: 20px; }
+
+  header {
+    text-align: center;
+    padding: 28px 24px 22px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: 1.9rem; font-weight: 800; color: #fff; letter-spacing: 1px; margin-bottom: 8px; }
+  .disclaimer-sub { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px; }
+  .header-stats {
+    display: inline-block; font-family: var(--mono); font-size: 0.78rem;
+    padding: 4px 16px; border-radius: 99px; background: var(--bg-card);
+    border: 1px solid var(--border); color: var(--cyan);
+  }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; justify-content: center; }
+  .tab-btn {
+    background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; font-weight: 600; transition: 0.2s;
+  }
+  .tab-btn:hover { background: var(--bg-hover); color: #fff; }
+  .tab-btn.active {
+    background: rgba(6, 182, 212, 0.12); border-color: var(--cyan); color: var(--cyan);
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.14);
+  }
+  .tab-content { display: none; animation: fadeIn 0.2s ease; }
+  .tab-content.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .control-bar {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    background: var(--bg-panel); border: 1px solid var(--border); padding: 18px 20px;
+    border-radius: 12px; margin-bottom: 18px;
+  }
+  .form-group label { display: block; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+  select {
+    width: 100%; background: var(--bg-main); border: 1px solid var(--border);
+    color: var(--text-main); padding: 10px 12px; border-radius: 8px; font-size: 0.94rem; outline: none;
+  }
+  select:focus { border-color: var(--cyan); }
+
+  .model-header {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px; margin-bottom: 18px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;
+  }
+  .model-header h2 { font-size: 1.5rem; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .badge { font-size: 0.72rem; font-family: var(--mono); padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+  .b-verified { background: rgba(16, 185, 129, 0.14); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.35); }
+  .b-partial { background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+  .b-none { background: rgba(148, 163, 184, 0.12); color: var(--text-muted); border: 1px solid var(--border); }
+  .b-type { background: rgba(59, 130, 246, 0.14); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+
+  .meta-line { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.86rem; color: var(--text-muted); }
+  .meta-line strong { color: var(--text-main); }
+
+  .btn-copy {
+    background: var(--bg-card); border: 1px solid var(--cyan); color: var(--cyan);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+  }
+  .btn-copy:hover { background: var(--cyan); color: #000; }
+
+  .hw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 18px; }
+  .hw-card {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; display: flex; flex-direction: column;
+  }
+  .hw-label {
+    font-size: 1.12rem; color: var(--cyan); font-weight: 800; margin-bottom: 10px;
+    letter-spacing: 0.3px; display: flex; align-items: center; gap: 9px;
+  }
+  .hw-num {
+    font-family: var(--mono); font-size: 0.84rem; background: rgba(6, 182, 212, 0.16);
+    color: var(--cyan); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(6, 182, 212, 0.35);
+  }
+  .hw-value {
+    font-family: var(--mono); font-size: 0.95rem; font-weight: 700; color: #fff;
+    padding: 9px 12px; background: var(--bg-main); border-radius: 6px;
+    border-left: 3px solid var(--blue); margin-bottom: 10px;
+  }
+  .hw-value.unknown { color: var(--text-dim); border-left-color: var(--border); font-style: italic; font-family: inherit; font-weight: 500; }
+  .hw-impact { font-size: 0.86rem; color: var(--text-muted); line-height: 1.68; }
+  .hw-impact strong { color: var(--text-main); }
+
+  .speculation-box {
+    background: rgba(245, 158, 11, 0.05); border: 1px dashed rgba(245, 158, 11, 0.45);
+    border-radius: 10px; padding: 16px 18px; margin-bottom: 18px;
+  }
+  .speculation-box h4 { color: var(--amber); font-size: 0.98rem; margin-bottom: 6px; }
+  .speculation-box p { font-size: 0.87rem; color: #cbd5e1; }
+
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 18px; margin-bottom: 18px; }
+  .panel-box { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .panel-box h3 { font-size: 1.12rem; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); color: #fff; }
+
+  .algo-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  .algo-table td { padding: 8px 6px; border-bottom: 1px solid rgba(35, 49, 77, 0.6); font-size: 0.85rem; }
+  .algo-table td:first-child { color: var(--text-muted); width: 42%; }
+  .algo-table td:last-child { text-align: right; font-family: var(--mono); font-weight: 600; }
+  .val-yes { color: var(--emerald); }
+  .val-no { color: var(--rose); }
+  .val-unk { color: var(--text-dim); font-family: inherit !important; font-weight: 400 !important; }
+
+  .score-box {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 13px 15px; margin-bottom: 14px;
+  }
+  .score-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .score-big { font-family: var(--mono); font-size: 1.85rem; font-weight: 800; color: var(--emerald); flex-shrink: 0; }
+  .score-subs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .sub-pill {
+    font-family: var(--mono); font-size: 0.76rem; padding: 3px 9px; border-radius: 4px;
+    background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3);
+  }
+  .sub-pill.ext { background: rgba(6, 182, 212, 0.14); color: var(--cyan); border-color: rgba(6, 182, 212, 0.3); }
+  .score-refused { font-size: 0.9rem; font-weight: 700; color: var(--amber); }
+
+  .system-reminder {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 182, 212, 0.05));
+    border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 20px;
+  }
+  .system-reminder h3 { color: var(--emerald); font-size: 1.08rem; margin-bottom: 8px; }
+  .weight-bar {
+    display: flex; height: 32px; border-radius: 6px; overflow: hidden; margin: 12px 0;
+    font-size: 0.8rem; font-weight: 700; font-family: var(--mono);
+  }
+  .w1 { width: 25%; background: #3b82f6; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .w2 { width: 25%; background: #06b6d4; color: #000; display: flex; align-items: center; justify-content: center; }
+  .w3 { width: 50%; background: #10b981; color: #000; display: flex; align-items: center; justify-content: center; }
+
+  .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+  .brand-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .brand-card h4 { font-size: 1.04rem; color: #fff; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .brand-origin { font-size: 0.76rem; color: var(--text-dim); margin-bottom: 10px; }
+  .model-links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .model-tag {
+    font-size: 0.76rem; padding: 4px 9px; border-radius: 5px; background: var(--bg-card);
+    border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; transition: 0.15s;
+  }
+  .model-tag:hover { border-color: var(--cyan); color: var(--cyan); }
+  .model-tag.has-data { border-color: rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+
+  .compare-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+  .compare-sub-group { margin-top: 10px; }
+  .compare-sub-group label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; }
+  .compare-table { width: 100%; border-collapse: collapse; background: var(--bg-panel); border: 1px solid var(--border); }
+  .compare-table th, .compare-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.86rem; vertical-align: top; }
+  .compare-table th { background: var(--bg-card); color: var(--cyan); width: 20%; }
+  .compare-table td { width: 40%; }
+
+  .myth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .myth-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .myth-tag { display: inline-block; font-family: var(--mono); font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; margin-bottom: 10px; background: rgba(244, 63, 94, 0.15); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.35); }
+  .myth-tag.ok { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); }
+  .myth-card h3 { font-size: 1.08rem; margin-bottom: 10px; color: #fff; }
+  .myth-card p, .myth-card li { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 7px; }
+  .myth-card ul { padding-left: 18px; }
+  .flow-box { background: var(--bg-main); border: 1px solid var(--border); padding: 10px 12px; border-radius: 6px; font-family: var(--mono); font-size: 0.76rem; color: var(--cyan); margin: 10px 0; overflow-x: auto; }
+
+  @media (max-width: 860px) {
+    .control-bar, .hw-grid, .two-col, .myth-grid, .compare-selectors { grid-template-columns: 1fr; }
+    .weight-bar { font-size: 0.65rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>车载DSP功放硬件用料解析</h1>
+    <div class="disclaimer-sub">所有信息皆来自于已公布的可靠信息源，如有错漏，请联系作者。</div>
+    <div class="header-stats" id="stats-pill">数据加载中...</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('analyzer', this)">📊 单机用料与生态解析</button>
+    <button class="tab-btn" onclick="switchTab('catalog', this)">📚 全品牌型号索引库</button>
+    <button class="tab-btn" onclick="switchTab('compare', this)">⚖️ 双机硬件横向对比</button>
+    <button class="tab-btn" onclick="switchTab('myths', this)">🔬 常见发烧误区与辟谣</button>
+    <button class="tab-btn" onclick="switchTab('odm', this)">🏭 方案商与代工生态</button>
+  </nav>
+
+  <!-- TAB 1: 单机解析 -->
+  <section id="tab-analyzer" class="tab-content active">
+    <div class="control-bar">
+      <div class="form-group">
+        <label>1. 选择品牌 (Brand)</label>
+        <select id="brandSelect" onchange="onBrandChange()"></select>
+      </div>
+      <div class="form-group">
+        <label>2. 选择具体型号 (Model — 一机一项)</label>
+        <select id="modelSelect" onchange="renderModel()"></select>
+      </div>
+    </div>
+
+    <div id="modelDisplay"></div>
+
+    <div class="system-reminder">
+      <h3>⚠️ 系统工程客观提醒：DSP功放硬件只是好声音的基石之一</h3>
+      <p style="font-size:0.87rem;color:#cbd5e1;">
+        汽车音响是一个强耦合的声学系统，不能把全部期望押在DSP硬件用料上。在真实车厢环境下，最终听感好坏的工程权重分布大约如下：
+      </p>
+      <div class="weight-bar">
+        <div class="w1">DSP功放硬件素质 大约25%</div>
+        <div class="w2">喇叭单元 大约25%</div>
+        <div class="w3">安装工艺与科学调音 大约50%</div>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-muted);">
+        • <strong>为什么“安装工艺与科学调音”重要性大约占50%？</strong> 因为安装工艺决定了喇叭是否能发挥出自身潜力，科学调试决定了是否能有效利用DSP的强大能力解决车内更多的声学问题。
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 2: 全品牌索引 -->
+  <section id="tab-catalog" class="tab-content">
+    <div class="panel-box" style="margin-bottom:16px;">
+      <h3>📚 已收录品牌与独立型号总览（点击任意型号直接跳转详细解析）</h3>
+      <p style="font-size:0.85rem;color:var(--text-muted);">
+        绿色文字框型号表示已有明确公开拆机、官方画册或实测核实的芯片信息；灰色文字框表示已收录该独立型号，但核心芯片资料尚未公开。
+      </p>
+    </div>
+    <div class="catalog-grid" id="catalogGrid"></div>
+  </section>
+
+  <!-- TAB 3: 双机对比 (先品牌后型号联动) -->
+  <section id="tab-compare" class="tab-content">
+    <div class="compare-selectors">
+      <div class="panel-box">
+        <div style="font-size:0.9rem;color:var(--cyan);font-weight:700;margin-bottom:6px;">对比机型 A</div>
+        <div class="compare-sub-group">
+          <label>1. 选择品牌 A</label>
+          <select id="compareBrandA" onchange="onCompareBrandChange('A')"></select>
+        </div>
+        <div class="compare-sub-group">
+          <label>2. 选择型号 A</label>
+          <select id="compareA" onchange="renderCompare()"></select>
+        </div>
+      </div>
+      <div class="panel-box">
+        <div style="font-size:0.9rem;color:var(--emerald);font-weight:700;margin-bottom:6px;">对比机型 B</div>
+        <div class="compare-sub-group">
+          <label>1. 选择品牌 B</label>
+          <select id="compareBrandB" onchange="onCompareBrandChange('B')"></select>
+        </div>
+        <div class="compare-sub-group">
+          <label>2. 选择型号 B</label>
+          <select id="compareB" onchange="renderCompare()"></select>
+        </div>
+      </div>
+    </div>
+    <div id="compareResult"></div>
+  </section>
+
+  <!-- TAB 4: 误区与辟谣 -->
+  <section id="tab-myths" class="tab-content">
+    <div class="myth-grid">
+      <div class="myth-card">
+        <span class="myth-tag">辟谣 #01 // 外置线性电源</span>
+        <h3>给车载DSP加装“外置12V线性电源”能大幅改善音质？</h3>
+        <p><strong>工程结论：几乎无正向意义，带功放的机器甚至可能抑制动态。</strong></p>
+        <div class="flow-box">汽车电瓶(12-14.4V直流) ➔ 外置线性稳压 ➔ [DSP内部DC-DC开关升压电路] ➔ 重新被高频开关切碎成方波</div>
+        <ul>
+          <li><strong>车上本来就是直流电池：</strong> 家用线性电源是为了替代把220V交流变直流的廉价开关电源；汽车电瓶天然是直流源。</li>
+          <li><strong>内部二次开关彻底清零前端努力：</strong> 无论外面稳压多干净，12V一进DSP内部，第一关就必须经过内部的<strong>DC-DC开关升压电源</strong>（升到±15V或±35V），前端所谓的“线性纯净度”瞬间归零。</li>
+          <li><strong>大电流功放的噩梦：</strong> 线性稳压靠自身发热降压，瞬间几十安培大电流经过时会造成压降发热，反而让低音软脚。</li>
+          <li><strong>真正有用的情况：</strong> 如果原车存在严重发电机啸叫/交流纹波干扰，加装正规<strong>车规LC滤波器或超低内阻电容阵</strong>消除杂讯，这属于解决电气故障，而非线性电源改变音色。</li>
+        </ul>
+      </div>
+
+      <div class="myth-card">
+        <span class="myth-tag">辟谣 #02 // 更换晶振与外挂时钟</span>
+        <h3>改换内部“飞秒晶振”或外接上万元“10MHz独立时钟盒”？</h3>
+        <p><strong>工程结论：绝大多数场景下性价比极低，手工飞线更是极易改坏机器。</strong></p>
+        <div class="flow-box">外部10MHz时钟盒 ➔ 长距离BNC线(拾取EMI) ➔ 普通DSP无原厂同步口 ➔ 被DSP内部ASRC/本地晶振重采样作废</div>
+        <ul>
+          <li><strong>跨品牌连接的“时钟作废”真相：</strong> 即使前端数播接了几万块的外置10MHz时钟，只要后端DSP用的是自己的本地贴片晶振，数字信号进入DSP后为了防丢帧，必须经过<strong>ASRC（异步采样率转换）</strong>用DSP自己的时钟重新排节拍——前端天价时钟的精度在进门那一刻已被覆盖。</li>
+          <li><strong>车厢物理底噪掩蔽：</strong> 时钟抖动（Jitter）影响的是-115dB以下的极微弱边带失真，而汽车行驶时55~65dB的路噪风噪会从物理上将其完全淹没。</li>
+          <li><strong>飞线焊接的破坏性：</strong> 24.576MHz高频时钟线对长度和电容极其敏感，改装店搭棚飞线焊接大体积晶振，等同于加了一根接收旁边D类功放辐射的天线，Jitter往往不降反升。</li>
+        </ul>
+      </div>
+
+      <div class="myth-card">
+        <span class="myth-tag">辟谣 #03 // 天价播放器接DSP</span>
+        <h3>花一两万买带顶级DAC的车载播放器，接RCA或光纤进DSP？</h3>
+        <p><strong>工程结论：严重木桶效应与硬件资源浪费。</strong></p>
+        <div class="flow-box">【接RCA】天价播放器ES9038PRO(130dB) ➔ 模拟RCA线 ➔ DSP内部ADC芯片(通常105~110dB) ➔ 动态被DSP输入ADC锁死！</div>
+        <ul>
+          <li><strong>接模拟RCA最亏：</strong> 再贵的播放器转成模拟RCA进DSP，都必须被DSP内部相对普通的ADC重新数字化采样一遍，既锁死了上限，又白白多经历一次数模+模数损失。</li>
+          <li><strong>接光纤/同轴也有高溢价：</strong> 走数字输出时，播放器里最贵的9038PRO解码芯片和运放电路全程闲置不工作，仅仅充当了一个U盘读卡转盘。</li>
+        </ul>
+      </div>
+
+      <div class="myth-card">
+        <span class="myth-tag ok">工程正解 #04 // 功放架构与异步OTG</span>
+        <h3>看懂现代D类功放与“UAC 2.0 异步OTG”</h3>
+        <ul>
+          <li><strong>破除“AB类必然好于D类”的刻板印象：</strong> 市场上几百至一千多元标称“AB类”的入门DSP功放，绝大多数是用不升压的12V车载收音机IC（如TDA7850，实测约20W RMS）；而中高端D类DSP功放搭载大容量DC-DC升压电源（80~150W+ RMS），配合高频调制与PFFB滤波后反馈，动态控制力对廉价AB类完全是降维打击。（真正音色迷人的分立大功率AB类适合做独立纯后级，而非塞进小体积多路一体机）。</li>
+          <li><strong>手机UAC 2.0异步OTG直连的价值：</strong> 当OTG模块跑在真正的<strong>UAC 2.0 异步（Asynchronous）</strong>模式下，手机交出时钟控制权，由DSP/模块高精晶振主导节拍，纯数字PCM直入DSP核心，绕过车机、蓝牙压缩与DSP输入ADC。只要车内长线做好屏蔽与电源隔离，音质已直逼系统物理上限。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: ODM生态 -->
+  <section id="tab-odm" class="tab-content">
+    <div class="panel-box">
+      <h3>🏭 行业方案商与代工生态解析</h3>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">
+        全球汽车后装DSP功放的产业链高度集中。除了德国 Audiotec Fischer（Helix/Match/Brax）、意大利 Elettromedia（Audison/Hertz）等少数具备自研工厂的集团外，国内外大量品牌（含部分日系、美系、德系品牌中国区或特定系列产品线）均依托珠三角（广州、深圳、东莞）成熟的车载音频方案商与ODM/OEM工厂研发制造。
+      </p>
+      <div class="hw-grid" style="margin-bottom:16px;">
+        <div class="hw-card">
+          <div class="hw-label"><span class="hw-num">ODM</span> 广州市车厘子电子科技有限公司（CHS）</div>
+          <div class="hw-value" style="font-size:0.9rem;">专注车载DSP板卡 / 4~24路DSP功放 / A2B方案 / ODM代工</div>
+          <p class="hw-impact">
+            <strong>已核实工商与官网信息：</strong> 成立于2016年（官网 chschs.com），是国内核心的车载DSP方案集成与ODM制造企业之一，产品线涵盖31段DSP处理器（DCP680/612/812/1212/1414/1616）、4~24通道DSP功放、第一/二代A2B数字总线方案、双DSP级联技术及定制DSP板卡。<br>
+            <strong>代工生态现实：</strong> 业内普遍认知其为多家国内外音响品牌（如部分埃曼德高DEGO、黄金声学、JVC、阿尔派及先锋特定中国区或走量系列等）的重要方案或代工合作方之一；但受限于商业保密协议（NDA），<strong>官方从未公开具体代工客户名单</strong>，因此在单机页中仅以“合理推测”标注，不做实证断言。
+          </p>
+        </div>
+        <div class="hw-card">
+          <div class="hw-label"><span class="hw-num">差异</span> 同一代工厂出货，为什么不同品牌价格音质不同？</div>
+          <div class="hw-value" style="font-size:0.9rem;">BOM定制权 · PCB与铜厚 · 清洗老化品控 · 软件独占</div>
+          <p class="hw-impact">
+            <strong>代工≠完全一模一样：</strong> 成熟ODM大厂可以按品牌方（甲方）预算定制完全不同等级的硬件BOM：<br>
+            • <strong>高配定制版：</strong> 要求4~6层沉金及2oz厚铜PCB、板卡精密清洗与极限老化、ADI/AKM高阶主控与独立转换器、品牌薄膜电容与高耐压输入级；<br>
+            • <strong>公版走量版：</strong> 压缩为双面板、集成CS47048/山景或国产平替Codec（如MS4344/5358）、减配输入缓冲运放与普通铁粉芯电感。<br>
+            这就是为什么“同源代工”，有的卖两千、有的卖八千且底噪和长期寿命截然不同的底层原因。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ==================== 1. 硬件原理解析映射字典 ====================
+const IMPACT_MAP = {
+  dsp: {
+    "ADI_SHARC": "ADI（亚德诺）SHARC系列顶级浮点DSP（如450MHz SHARC内核）。具备真正的IEEE 32/40位浮点运算动态范围，几乎不存在定点溢出失真，具备极其强大的算力同时支撑96kHz处理与高耗能FIR线性相位滤波器。",
+    "ADI_1466_1467": "ADI顶级大内存SigmaDSP（如ADAU1462/1463/1466/1467，294.9MHz，32位核+64位双精度累加器）。程序与数据内存数倍于基础款，支持96/192kHz高采样率与全通道输入EQ、高阶分频及全通相位滤波并行而不爆算力。",
+    "ADI_1452_1451": "车载DSP界的黄金标准（294.9MHz，64位双精度运算精度）。能有效避免低频IIR滤波计算时的量化截断误差（解决低音混浊问题），算力足以支撑复杂多路主动分频。",
+    "TI_C6720": "德州仪器32位浮点DSP（300~350MHz级，如C6720/6726）。浮点架构天然具备极大内部动态余量，难以发生数字运算溢出削波，常见于经典德系及专业纯前级平台。",
+    "AKM_7738": "日本旭化成（AKM）车规级多核音频DSP（如AK7738/AK7735）。高度集成多核运算、硬件ASRC与部分转换通道，车规抗干扰与多路混音能力出色。",
+    "CS_47048": "Cirrus Logic高集成DSP平台（如147~150MHz 32-bit系列）。片内整合DSP核与24位控制逻辑，在48kHz下性价比较高，但在多通道同时开启高阶滤波和复杂算法时算力较为紧张。",
+    "ADI_1701": "经典入门级SigmaDSP（50MHz算力，自带2进4出转换）。仅适合基础4~6路简单EQ延时，难以支撑现代多声道高精度运算。",
+    "UNKNOWN": "<strong>没有公开信息。</strong> DSP芯片决定了滤波器的数学运算精度（如64位双精度/浮点 vs 24位单精度）、最大内部采样率以及是否会阉割部分通道EQ。"
+  },
+  codec: {
+    "PCM3168A": "TI（原Burr-Brown）车规级6进8出一体编解码器。<strong>最大工程价值在于原生全差分输入/输出架构</strong>（ADC 107dB / DAC 112dB），共模抑制比极高，极其克制汽车发电机与D类功放干扰；听感底色温润厚实。",
+    "TI_PCM_SEP": "TI（原Burr-Brown）分立独立音频ADC/DAC转换芯片组（如PCM1840+PCM1690、PCM1864、PCM4104等）。数模分立布置降低了相互串扰，提供高动态范围与温润耐听的模拟输出底色。",
+    "AKM_DISCRETE": "日本AKM独立多通道32位ADC/DAC芯片组（如AK5558/AK5538 + AK4458/AK4497等）。数模物理分离，动态范围通常达115~128dB，听感以高解析、通透和空气感著称。",
+    "ESS_SABRE": "ESS旗舰级32位Hi-Fi架构（如ES9038PRO/Q2M及Sabre A/D与D/A，动态可达130dB+）。解析力与声场纵深达到发烧台机级，但极度考验外围超低噪声LDO供电与运放搭配。",
+    "AD_1962": "ADI 12通道192kHz高性能DAC（常配独立ADC），具备优异的通道一致性与模拟输出线性度。",
+    "CS_DISCRETE": "Cirrus Logic独立多通道音频ADC/DAC转换器（如CS5363/CS5368/CS4365/CS4385/CS4344等）。采用分立转换布局，动态指标多在108~114dB+，声音中性直白、瞬态响应利落。",
+    "INTEGRATED": "采用DSP芯片片内自带的ADC/DAC转换通道（数模同硅片）。省去外挂芯片成本且路径极短，但数字高频噪声隔离难度大于全分立独立解码芯片。",
+    "UNKNOWN": "<strong>没有公开信息。</strong> 编解码器（ADC/DAC）直接决定整机底噪是否漆黑。若厂家未公开型号，建议线下试听空载高音头底噪。"
+  },
+  amp: {
+    "PURE": "<strong>纯音频处理器（无内置功放）。</strong> 机身内无大电流开关升压和D类功率辐射源，专注于极低底噪前级输出，必须外接独立后级功放使用。",
+    "CLASS_D_BOOST": "<strong>高压D类功放架构（带DC-DC升压电源）。</strong> 若采用如德国英飞凌MERUS™（MA5332MS/MA5302MS）等现代低内阻MCM模块，效率可达90%+，体积紧凑且能输出60W~200W+真实持续功率，失真与散热均明显优于传统小IC。",
+    "CLASS_D_UHD": "<strong>高阶宽频带D类 / 分立MOS / 带PFFB反馈架构。</strong> 频宽延伸至40kHz+或具备超大电流输出余量，抑制不同喇叭阻抗曲线带来的高频畸变，兼具大推力与细腻听感。",
+    "CLASS_AB_BOOST": "<strong>升压AB类功放架构。</strong> 相比普通不升压12V AB类大幅提升了供电轨电压与输出推力，兼顾AB类中高频润泽感与实用功率。",
+    "CLASS_AB_CHIP": "<strong>传统车载AB类功放IC（如TDA7850/7851L，常直吃12V电瓶不升压）。</strong> 真实持续功率通常仅约18~25W RMS，面对发烧套装喇叭容易动态压缩。",
+    "HYBRID_ABD": "<strong>AB类与D类混合功放架构。</strong> 通常由AB类（如TDA7850）驱动对音色细腻度敏感的中高音通道，由高效率D类（如MA5332/TPA3116）驱动大动态中低音与低音通道。",
+    "UNKNOWN": "<strong>没有公开信息。</strong> 功放放大级决定了真实额定推力（而非虚标峰值功率）以及在大动态下的控制力。"
+  }
+};
+
+function buildNeutralImpact(slot, val) {
+  const isUnk = val.includes('没有公开');
+  if (slot === 'opamp') {
+    if (isUnk) return "<strong>没有公开信息。</strong> 运算放大器负责前级电压缓冲与滤波放大，未公开具体运放型号时无法从纸面评估其模拟端失真度与声底风格。";
+    if (val.includes('33078')) return "<strong>TI MC33078 经典低噪双运放解析：</strong> 双极性高速低噪设计（电压噪声低至4.5nV/√Hz，THD仅0.002%，压摆率7V/µs，16MHz带宽），无交越死区失真，底噪控制与线性度均衡稳健，在欧美及日系车载处理器（如先锋、MUSWAY等）中广泛服役。";
+    if (/OPA|AD8512/.test(val)) return "<strong>高阶音频专用运放：</strong> TI OPA系列（如OPA1656/1678/2604/2107）或ADI AD8512属于明确的低失真发烧音频/精密运放，能显著提升微动态细节、声场透明度与人声顺滑度。";
+    if (/5532|4850/.test(val)) return "<strong>经典音频运放：</strong> NE5532与JRC4850是经久考验的经典音频运放，推力足、声底偏温暖厚实，性价比高且声音表现稳定。";
+    if (/4580|4560|4558/.test(val)) return "<strong>常规普及型运放：</strong> JRC4560/4580等属于经济型通用双运放，能满足常规车规放大需求，但极限压摆率与细腻度略逊于OPA系列高端运放。";
+    return "选用了专业音频级运放以保障模拟信号缓冲的稳定性与低失真。";
+  }
+  if (slot === 'pcb') {
+    if (isUnk) return "<strong>没有公开信息。</strong> PCB层数（如2层 vs 4/6层）、铜箔厚度（oz）以及清洗/老化工艺决定了抗电磁干扰能力、大电流温升及长期工作稳定性，未公开时无法仅从外观看出来。";
+    return "<strong>已公开板卡工艺解析：</strong> 在极小机身内同时布局高压开关电源与微弱音频电路时，<strong>多层PCB（4~6层）</strong>与物理金属屏蔽隔离能有效隔绝D类PWM噪声；<strong>加厚铜箔（如2oz/70μm）</strong>可降低大电流压降与发热；规范清洗与极限老化则能显著降低长期使用后的底噪恶化及故障率。";
+  }
+  if (slot === 'power') {
+    if (isUnk) return "<strong>没有公开信息。</strong> 电源MOS管开关余量、磁环变压器数量及高电平输入耐压上限（如20V~32V）决定了大动态是否软脚，以及接原车高输出功放时是否削波破音。";
+    return "<strong>电源与保护解析：</strong> 低内阻车规功率MOS管（如英飞凌3306/3205）配合大环牛或双/四磁环独立供电，决定了开关升压效率与大动态爆发力；高耐压输入级与原车负载模拟（EPS/ADEP/USS）能有效避免豪华车原厂主机报错或输入削波。";
+  }
+  if (slot === 'lc') {
+    if (isUnk) return "<strong>没有公开信息。</strong> 功率电感抗磁饱和能力与薄膜/滤波电解电容品质，直接决定D类功放还原高频波形的失真度以及电源纹波干净度。";
+    return "<strong>电感与电容用料解析：</strong> 优质功率电感（如日本相模Sagami、全密封屏蔽电感）可防止大电流磁饱和引发的高频失真；知名薄膜电容（如WIMA、松下、飞利浦）可规避廉价陶瓷电容的压电音染；高频低阻超低ESR电解（如Nichicon、ELNA、艾华低ESR、黑金刚）能强力滤除开关电源纹波。";
+  }
+  if (slot === 'io') {
+    if (isUnk) return "<strong>没有公开信息。</strong> 接口决定了无损数字信号的接入能力（如光纤/同轴/异步OTG/A2B总线）以及接插件的长期抗氧化可靠性。";
+    return "<strong>接口与总线解析：</strong> 配备光纤/同轴或异步UAC 2.0 OTG直连口可绕过原车主机及二次ADC转换损失；A2B或车载以太网接口能无损对接现代新能源/豪车数字总线并保留主动降噪及提示音；优质镀金端子有助于降低长期氧化接触电阻。";
+  }
+  return "";
+}
+
+// ==================== 2. 独立单型号数据库 ====================
+const UNK = "没有公开信息";
+function m(brand, origin, model, type, channels, status, source, hw, sw, spec, sum) {
+  return {
+    id: `${brand}-${model}`.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-'),
+    brand, origin, model, type, channels, status, source,
+    hw: {
+      dsp: hw.dsp || UNK, dspType: hw.dspType || "UNKNOWN",
+      codec: hw.codec || UNK, codecType: hw.codecType || "UNKNOWN",
+      amp: hw.amp || UNK, ampType: hw.ampType || (type === 'pure' ? 'PURE' : 'UNKNOWN'),
+      opamp: hw.opamp || UNK,
+      pcb: hw.pcb || UNK,
+      power: hw.power || UNK,
+      lc: hw.lc || UNK,
+      io: hw.io || UNK
+    },
+    sw: {
+      sampleRate: sw.sr || UNK,
+      inputEQ: sw.inEQ || "没有公开核实",
+      inputDelay: sw.inDel || "没有公开核实",
+      allPass: sw.ap || "没有公开核实",
+      outputEQ: sw.outEQ || UNK,
+      advFeature: sw.adv || UNK,
+      srcDesc: sw.src || UNK,
+      srcTier: sw.srcTier || 0,
+      ctrlDesc: sw.ctrl || UNK,
+      ctrlTier: sw.ctrlTier || 0,
+      matrixLevel: sw.mat || 0,
+      protectLevel: sw.prot || 0,
+      scoreable: !!sw.ok
+    },
+    speculation: spec || "暂无可做工程推断的跨平台依据。",
+    summary: sum
+  };
+}
+
+const MUSWAY_STD_OP  = "TI MC33078 低噪高速双运放 (4.5nV/√Hz, 0.002% THD) [技术核实]";
+const MUSWAY_STD_PCB = "4~6层 2盎司(2oz)厚铜箔PCB · PCBA干冰清洗 · 100%极限老化 [技术核实]";
+const MUSWAY_STD_PWR = "德国英飞凌 IRFS3306 / IRF3205 电源MOS管 + 美国力特(Littelfuse)保险丝 + EPS保护";
+const MUSWAY_STD_LC  = "日本相模(Sagami)功率电感 + 日本松下/荷兰飞利浦薄膜电容 + 高频低阻艾华(Aihua)超低ESR滤波电容";
+
+const MUSWAY_512K_SRC  = "光纤/同轴(96k) + 选配 BTA-HDO (UAC 2.0异步OTG+高清蓝牙) / BTA-HD (aptX-HD)";
+const MUSWAY_512K_CTRL = "选配 myCON (EISA大奖AMOLED触摸旋钮,支持曲目切歌/静音/切源/App) 或 DRC1";
+
+const B_MUS = ["MUSWAY (乐与路)", "德国品牌 · 深圳市乐与路科技"];
+const B_AUD = ["AUDISON (欧迪臣)", "意大利 Elettromedia"];
+const B_HEL = ["HELIX (喜力士)", "德国 Audiotec Fischer"];
+const B_MAT = ["MATCH (麦仕)", "德国 Audiotec Fischer"];
+const B_BRX = ["BRAX (布莱克斯)", "德国 Audiotec Fischer"];
+const B_MOS = ["MOSCONI (舞仕刚柔)", "意大利品牌"];
+const B_HTZ = ["HERTZ (赫兹)", "意大利 Elettromedia"];
+const B_ESX = ["ESX (伊仕)", "德国 Audio Design"];
+const B_ETN = ["ETON (伊顿)", "德国品牌 · 广州慧声总代"];
+const B_GZ  = ["GROUND ZERO (零点)", "德国品牌"];
+const B_AS  = ["AUDIO SYSTEM (声霸)", "德国品牌"];
+const B_DEG = ["DEGO (埃曼德高)", "德国品牌 · 广州慧声总代"];
+const B_JL  = ["JL AUDIO (捷力)", "美国品牌"];
+const B_ZAP = ["ZAPCO (骇客)", "美国品牌"];
+const B_ARC = ["ARC AUDIO (弧光)", "美国品牌"];
+const B_RES = ["RESOLUT (艾路特)", "俄罗斯品牌"];
+const B_ALP = ["ALPINE (阿尔派)", "日本品牌"];
+const B_PIO = ["PIONEER (先锋)", "日本品牌"];
+const B_JVC = ["JVC (杰伟世)", "日本品牌 (2008年JVC与建伍合并为JVC建伍株式会社，二者为平行品牌)"];
+const B_JBL = ["JBL (哈曼)", "美国品牌"];
+const B_GH  = ["歌航 (GOLDHORN)", "中国福州 · 歌航电子"];
+const B_UMI = ["优美声 (UMISOUND)", "中国 · 智能自动调音品牌"];
+const B_FL  = ["芬朗 (FEELART)", "中国广州 · 芬朗电子"];
+const B_CF  = ["交叉火力 (CROSSFIRE)", "中国广州 · 酷派电子"];
+const B_SIN = ["诗芬尼 (SINFONI)", "中国运营体系 (品牌源自意大利)"];
+const B_AW  = ["爱威 (AWAVE)", "中国 · 2025官方目录已同步"];
+const B_ISO = ["艾索特 (i-sotec)", "中国运营体系"];
+const B_REB = ["雷贝琴 (REBEC)", "中国东莞 · 如美音响"];
+const B_GA  = ["黄金声学 (GOLDEN ACOUSTICS)", "中国 · 广州慧声运营"];
+const B_MC  = ["魔立方 (M-CUBE)", "中国"];
+const B_SHM = ["诗蔓 (SHIMMER)", "中国运营"];
+const B_BKL = ["霸克 (BKELL)", "中国运营"];
+const B_FRD = ["弗莱德 (FREUDE)", "中国"];
+const B_8YN = ["8音度 (EIGHTNOTE)", "中国"];
+const B_HIV = ["惠威 (HiVi)", "中国珠海 · 惠威电声科技"];
+const B_EDI = ["漫步者 (EDIFIER)", "中国 · 漫步者科技"];
+const B_CAS = ["卡舒曼 (CASUMAR)", "中国市场运营"];
+
+const RAW_MODELS = [
+  // ================= 1. MUSWAY (乐与路) =================
+  m(...B_MUS, "D1S", "amp", "4路AB类功放 + 6路DSP", "none", "官方早期产品表 (早于M4~M16现款标准)", { amp: "4通道AB类放大 (具体IC未公开)", ampType: "CLASS_AB_CHIP", power: "紧凑无损入门供电", io: "4高电平 / 专车线束" }, { outEQ: "基础参数EQ", adv: "入门快改对插", src: "基础蓝牙 / 高电平", ctrl: "无官方彩屏控" }, "定位低于M4~M16现款体系，属于早年入门快改产品，不直接套用M系BOM。", "公开芯片资料缺失，适合极低预算轻度无损升级。"),
+  m(...B_MUS, "M4", "amp", "4路D类(4×55W) + 6路DSP", "verified", "乐与路官方技术核实(现款M4~M16用料体系)", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168", codecType: "PCM3168A", amp: "德国英飞凌 MERUS™ MA5332MS / MA5302MS", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "高电平 / 光纤 / RCA出 / 镀24K真金端子" }, { outEQ: "31段EQ", adv: "紧凑4路D类", src: "光纤 + 选配BTA2/BTA-HD蓝牙", ctrl: "选配DRC1" }, "现款M4已统一采用乐与路最新M系高规格硬件标准。", "虽为4路入门M系列，却配齐英飞凌功率管/功放与相模电感。"),
+  m(...B_MUS, "M4+", "amp", "4路大功率D类(4×100W) + 8路DSP", "verified", "hifitest.de拆机评测 & 官方资料", { dsp: "TI 32-bit 330MHz DSP", dspType: "TI_C6720", codec: "TI 音频编解码芯片", codecType: "PCM3168A", amp: "4路可桥接大功率D类 (2×270W桥接)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: "4层叠层PCB板 (现款M4~M16级2oz标准)", power: MUSWAY_STD_PWR, lc: "日本相模电感 + 薄膜滤波电容 (现款标准)", io: "6高电平 + 光纤 + 4 RCA出(镀24K金)" }, { sr: "48kHz", inEQ: "无", inDel: "无", ap: "无", outEQ: "全通道31段PEQ", adv: "6-48dB斜率、EPS", src: "光纤 + 选配BTA2蓝牙", srcTier: 12, ctrl: "选配DRC1旋钮线控", ctrlTier: 9, mat: 8, prot: 10, ok: true }, "早代强力4路采用TI 330MHz方案，非512K架构不支持myCON和OTG。", "推力充沛的小体积4进8出机。"),
+  m(...B_MUS, "M4+v3-512K", "amp", "4路大功率D类(4×100W/135W) + 8路DSP", "verified", "官方手册 & 乐与路技术核实", { dsp: "TI 32-bit 330MHz DSP (手册) / 512K平台", dspType: "TI_C6720", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS / MA5302MS (540W RMS)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "6高电平 + 6 RCA(镀24K金) + 光纤 + BTA-HDO口" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (10段Input EQ)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (1/2阶全通滤波)", outEQ: "全通道31段PEQ", adv: "支持导入REW EQ曲线、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "512K版本释放10段输入EQ、全通相位及BTA-HDO/myCON外接生态。", "4~6层2oz厚铜PCB配相模电感与英飞凌芯片组，540W推力与生态完整度兼具。"),
+  m(...B_MUS, "M4nano (含512K版)", "amp", "4路D类(4×60/95W) + 8路DSP", "verified", "hifitest.de 2026拆机 & 乐与路技术核实", { dsp: "ADI ADAU1452 (独立DSP子卡分离)", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS / MA5302MS", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB + " (子卡物理分离)", power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "4高电平 / 光纤 / 4镀金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (512K版10段Input EQ)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (512K版1/2阶全通)", outEQ: "全通道31段PEQ", adv: "导入REW EQ曲线、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "极小体积内用独立子卡+英飞凌+相模电感+薄膜电容，消除高频串扰。", "紧凑型“小钢炮”硬件标杆。"),
+  m(...B_MUS, "M5", "amp", "5路D类(4×50W+1×300W@2Ω) + 9路DSP", "verified", "Musway官方规格 & 乐与路技术核实", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS + MA5302MS (含300W低音)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "6高电平 + 光纤 + 4镀金RCA出" }, { sr: "48kHz", inEQ: "无 (非512K老版)", inDel: "无", ap: "无", outEQ: "全通道31段PEQ", adv: "自带300W重低音通道", src: "光纤 + 选配BTA2", srcTier: 12, ctrl: "选配DRC1", ctrlTier: 9, mat: 8, prot: 10, ok: true }, "4.1架构免去加装单路低音功放。", "空间紧凑车型的4门+低音炮一步到位方案。"),
+  m(...B_MUS, "M5-512K", "amp", "5路D类(4×50W+1×300W@2Ω) + 9路DSP", "verified", "Musway.de M5-512K手册 & 技术核实", { dsp: "ADI ADAU1452 (512K软件平台)", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS + MA5302MS", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR + " · DHR动态余量", lc: MUSWAY_STD_LC, io: "6高电平 + 光纤 + 4镀金RCA出 + BTA-HDO口" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (10段Input EQ)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (1/2阶全通滤波)", outEQ: "全通道31段PEQ", adv: "导入REW EQ曲线、DHR、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "在M5基础上升级512K输入均衡、全通相位及OTG/myCON生态。", "软件与用料双全的高实用性4.1一体机。"),
+  m(...B_MUS, "M6 (初代)", "amp", "6路D类(6×70/105W) + 8路DSP", "verified", "hifitest.de 初代M6拆机实测", { dsp: "TI TMS320C6720 (32位浮点350MHz)", dspType: "TI_C6720", codec: "Burr-Brown (TI) PCM3168A", codecType: "PCM3168A", amp: "3颗双通道D类功放IC", ampType: "CLASS_D_BOOST", opamp: "TI MC33078", pcb: "4层PCB抗EMI布局", power: "20V高电平输入 + EPS", lc: "贴片大功率电感与滤波电容", io: "6高电平 + 光纤 + 2 RCA出" }, { sr: "48kHz", inEQ: "无", inDel: "无", ap: "无", outEQ: "全通道31段PEQ", adv: "初代经典奠基型号", src: "光纤 + 选配BTA2", srcTier: 12, ctrl: "选配DRC1", ctrlTier: 9, mat: 8, prot: 10, ok: true }, "初代使用TI浮点C6720，现款M6v4已全面演进为ADAU1466+英飞凌+相模电感体系。", "二手市场需注意区分初代与现款v4-512K。"),
+  m(...B_MUS, "M6v3", "amp", "6路D类(6×70/105W) + 8路DSP", "verified", "hifitest.de M6v3拆机评测", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "3颗双通道D类功放IC (630W总RMS)", ampType: "CLASS_D_BOOST", opamp: "TI MC33078", pcb: "4层复合PCB板 (抗EMC干扰)", power: "20V高电平输入 + EPS", lc: "大功率储能滤波网络", io: "6高电平 + 光纤 + 2 RCA出" }, { sr: "48kHz", inEQ: "无 (非512K)", inDel: "无", ap: "无 (仅0°/180°)", outEQ: "全通道31段PEQ", adv: "6-48dB分频、0.02ms延时", src: "光纤 + 选配BTA2蓝牙", srcTier: 12, ctrl: "选配DRC1", ctrlTier: 9, mat: 8, prot: 10, ok: true }, "v3统一至ADAU1452+PCM3168A+4层PCB架构，但无512K生态。", "极其成熟的经典6路走量王牌。"),
+  m(...B_MUS, "M6v4", "amp", "6路D类(实测6×96/166W) + 8路DSP", "verified", "Car&Hifi 01/2025拆机 & 乐与路技术核实", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS / MA5302MS (2Ω实测近1000W)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "6高电平 + 光纤 + 2镀24K金RCA出" }, { sr: "48kHz", inEQ: "无 (非512K尾标)", inDel: "无", ap: "无", outEQ: "全通道31段PEQ", adv: "实测功率远超v3约35%、2Ω软削波", src: "光纤 + 选配BTA2/HD", srcTier: 12, ctrl: "选配DRC1", ctrlTier: 9, mat: 8, prot: 10, ok: true }, "相比M6v3重点升级了英飞凌MERUS功率级与2oz厚铜大电流供电。", "大推力版6路主流机。"),
+  m(...B_MUS, "M6v4-512K", "amp", "6路D类(实测6×96/166W) + 8路DSP", "verified", "Musway.de官网 & 乐与路技术核实", { dsp: "ADI ADAU1466 (512K官方明确)", dspType: "ADI_1466_1467", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS / MA5302MS (实测6×96W@4Ω / 166W@2Ω)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "6高电平 + 光纤 + 2镀24K金RCA + BTA-HDO口" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (10段Input EQ)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (1/2阶全通滤波)", outEQ: "全通道31段PEQ", adv: "导入REW EQ曲线、全通相位校正、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "全套现款高标用料配合BTA-HDO异步OTG与myCON触摸旋钮，构建出非常完整的外接高清音源与车载盲操生态。", "当前MUSWAY主力中的全能六边形战士。"),
+  m(...B_MUS, "M6 PRO (含512K版)", "amp", "6路分立MOS D类(实测6×142/249W) + 10路DSP", "verified", "hifitest.de 2024拆机实测 & 乐与路技术核实", { dsp: "ADI ADAU1452 (PRO) / ADAU1466 (512K)", dspType: "ADI_1466_1467", codec: "TI (Burr-Brown) PCM3168", codecType: "PCM3168A", amp: "分立大功率MOSFET D类输出级 (2Ω实测249W/路)", ampType: "CLASS_D_UHD", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: "硕大环形升压变压器 + " + MUSWAY_STD_PWR, lc: MUSWAY_STD_LC, io: "6高电平(24V) + 6 RCA + 光纤 + 4镀金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (512K版)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (512K版)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、分立MOS控制力、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "德国拆机证实其末级采用大型分立MOSFET与巨型环牛，推力远超常规芯片一体机。", "一体机外壳内的“暴力纯功放猛兽”，专克难推的高端喇叭。"),
+  m(...B_MUS, "D8 (含v3/v4)", "amp", "8路D类(600~800W) + 10路DSP", "verified", "hifitest.de D8v4拆机 & 官方手册", { dsp: "TI 330MIPS (初代) / ADI ADAU1452 (D8v4)", dspType: "ADI_1452_1451", codec: "TI方案 (初代) / TI PCM3168A (v4)", codecType: "PCM3168A", amp: "8通道集成D类功放", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: "4层抗EMI PCB板 (v4同步新工艺)", power: "8声道升压供电 + 力特保险 + EPS", lc: "大电流电感与低ESR滤波网络", io: "8高电平 + 光纤 + 2 RCA出" }, { sr: "48kHz", inEQ: "有 (对应新512K)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (对应新512K)", outEQ: "全通道31段PEQ", adv: "10路DSP全主动分频、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "v4代功率与1452平台全面对齐现代水准。", "经典的8路主动分频实用主机。"),
+  m(...B_MUS, "M8 / M8-512K", "amp", "8路阶梯D类(6×80W+2×120W) + 12路DSP", "verified", "hifitest.de 05/2025拆机 & 乐与路技术核实", { dsp: "ADI ADAU1452 (早期) / ADAU1466 (512K)", dspType: "ADI_1466_1467", codec: "2 × TI (Burr-Brown) PCM3168A (拆机双片)", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS + MA5302MS (7/8路桥接实测452W)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR + " · DHR技术", lc: MUSWAY_STD_LC, io: "8高电平 + 光纤 + 同轴(512K) + 4镀24K金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (10段Input EQ)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (1/2阶全通)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、组延时、DHR、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "双PCM3168A配英飞凌5332+5302实现6+2非对称高推力。", "欧洲Car&Hifi高分得主，极适合三分频+大低音或宝马奔驰升级。"),
+  m(...B_MUS, "M10 / M10v2-512K", "amp", "10路阶梯D类(8×80W+2×120W) + 14路DSP", "verified", "Musway.de M10v2-512K手册 & 技术核实", { dsp: "ADI ADAU1452 (M10) / ADAU1466 (v2-512K)", dspType: "ADI_1466_1467", codec: "TI (Burr-Brown) PCM3168A (多片)", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS + MA5302MS (DHR 1520W)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR + " (双40A, 32V输入耐压)", lc: MUSWAY_STD_LC, io: "10高电平 + 光纤 + 同轴(v2) + 4镀24K金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (512K)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (512K)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、32V高电平直入、双数字输入", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "专门针对高输出电压原车功放提高9/10路耐压。", "通吃复杂豪车原厂多声道系统的10路中坚旗舰。"),
+  m(...B_MUS, "M12 / M12-512K", "amp", "12路D类(12×85/120W) + 16路DSP", "verified", "hifitest.de拆机 & 乐与路技术核实", { dsp: "ADI ADAU1452 (早期) / ADAU1466 (新版)", dspType: "ADI_1466_1467", codec: "TI (Burr-Brown) PCM3168A (多片)", codecType: "PCM3168A", amp: "6颗英飞凌 MA5332MS / MA5302MS 双通道D类", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR + " (双40A双路升压, 24V耐压)", lc: MUSWAY_STD_LC + " (双电源扁线大电感)", io: "12高电平 + 光纤 + 4镀24K金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (512K)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (512K)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、16路自由矩阵、2Ω软削波", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "对称12路大功率配置，相模大电感+艾华超低ESR电容+2oz厚铜保证高密度散热与低纹波。", "十余喇叭豪车1对1直推的成熟稳定旗舰。"),
+  m(...B_MUS, "M16 (M16-512K)", "amp", "16路D类(12×50W+4×120W) + 24路DSP", "verified", "乐与路技术核实 & 海外授权规格表", { dsp: "ADI ADAU1466 (双核/大内存512K平台)", dspType: "ADI_1466_1467", codec: "TI (Burr-Brown) PCM3168A (多片协同)", codecType: "PCM3168A", amp: "德国英飞凌 MA5332MS + MA5302MS (12+4阶梯功率)", ampType: "CLASS_D_BOOST", opamp: MUSWAY_STD_OP, pcb: MUSWAY_STD_PCB, power: MUSWAY_STD_PWR + " · DHR动态分配", lc: MUSWAY_STD_LC, io: "16高电平 + 光纤 + 同轴 + 8镀24K金RCA出" }, { sr: "48kHz(光纤96kHz)", inEQ: "有 (512K标配)", inDel: "无 (官方规格表未列输入延时)", ap: "有 (512K标配)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、24路DSP矩阵管理", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "延续M系全套现款高标用料，12+4阶梯功率极适合全景声豪车。", "MUSWAY最多通道数的24路旗舰一体机。"),
+  m(...B_MUS, "DSP68 (含Pro / 512K)", "pure", "6进8出 纯DSP处理器", "verified", "1H.by实机拆解 & hifitest.de & 官网", { dsp: "TI C6720(Pro) / ADAU1452(68) / ADAU1466(512K)", dspType: "ADI_1452_1451", codec: "TI (Burr-Brown) PCM3168A", codecType: "PCM3168A", opamp: "TI MC33078 (海外实机拆解确认双运放型号)", power: "纯前级稳压, 高低电平切换", io: "6高电平/6 RCA进 · 光纤进 · 8 RCA出" }, { sr: "48kHz", inEQ: "有 (仅512K版)", inDel: "无", ap: "有 (仅512K版)", outEQ: "全通道31段PEQ", adv: "导入REW EQ、EPS、8路独立分频", src: MUSWAY_512K_SRC, srcTier: 18, ctrl: MUSWAY_512K_CTRL, ctrlTier: 12, mat: 8, prot: 10, ok: true }, "相当于去掉功放部分的M6信号核心，拆机实证与厂家技术表述的MC33078完全一致。", "极具性价比的纯前级处理器，推荐选512K新版。"),
+  m(...B_MUS, "TUNE12", "pure", "8高电平/6RCA进 · 12路RCA出 纯DSP", "verified", "Musway.de官方技术手册 & 技术核实", { dsp: "ADI ADAU1452 (官方明确)", dspType: "ADI_1452_1451", codec: "3 × TI (Burr-Brown) PCM3168A (官方明确三颗独立!)", codecType: "PCM3168A", opamp: MUSWAY_STD_OP, power: "24V耐压输入，玻璃顶盖全铝机身", io: "光纤 + 同轴双数字 + 12路镀金RCA出" }, { sr: "48kHz", outEQ: "全通道31段PEQ", adv: "三颗PCM3168A极高物理分离度", src: "光纤 + 同轴 + 选配BTA2", ctrl: "选配DRC1" }, "12路输出奢侈地用三颗转换器以拉开左右声道与输入源隔离度。", "纯DSP序列里的发烧12路主力，转换器堆料扎实。"),
+
+  // ================= 2. 爱威 (AWAVE) =================
+  m(...B_AW, "DSP16DMAX II", "amp", "16进16出 + 16×80W@4Ω / 120W@2Ω", "verified", "爱威2025官方产品目录(p.20实物拆解图+全参数)", { dsp: "ADI ADAU1462 (官方标注最新1462 DSP芯片)", dspType: "ADI_1466_1467", codec: "没有公开独立转换器丝印", codecType: "UNKNOWN", amp: "16路大功率D类功放 (8×200W桥接)", ampType: "CLASS_D_BOOST", opamp: "没有公开具体运放尾号", pcb: "全黑沉稳高密度大板布局 (未公开层数铜厚oz)", power: "4个硕大磁环开关电源变压器 + 高电平32Vpp耐压 (实图可见)", lc: "多颗大容量主滤波电解电容 + 16路独立方型输出电感", io: "16高电平(32Vpp) / 光纤 / 同轴 / 蓝牙 / OTG / 16 RCA出" }, { sr: "192kHz/32bit", inEQ: "有 (输入PEQ/GEQ/LS/HS)", inDel: "有 (输入延时 0.00-15ms!)", ap: "有 (输入输出均含1/2阶AP全通)", outEQ: "全通道PEQ/6-48dB", adv: "4磁环供电、192k/32bit全通与输入延时", src: "OTG + 光纤 + 同轴 + 蓝牙", srcTier: 18, ctrl: "选配 DRC V-4 (OTG带屏DSP线控) / DRC V-3", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "官方目录公开了清晰的主板实拍图，4大磁环电源非常壮观，且罕见同时具备192kHz、输入端PEQ+全通+0-15ms输入延时及OTG支持。", "爱威2025旗舰16路重型主机，软件输入修复与OTG生态非常全面。"),
+  m(...B_AW, "DSP12DMAX II", "amp", "12进12出 + 12×80W@4Ω / 120W@2Ω", "verified", "爱威2025官方产品目录(p.21实物拆解图+全参数)", { dsp: "ADI ADAU1462 (官方标注最新1462)", dspType: "ADI_1466_1467", amp: "12路大功率D类 (6×200W桥接)", ampType: "CLASS_D_BOOST", power: "双大磁环开关供电 + 32Vpp输入", lc: "多颗主滤波电解 + 12路独立输出电感", io: "12高电平 / 光纤 / 同轴 / 内置蓝牙 / OTG / 12 RCA出" }, { sr: "192kHz/32bit", inEQ: "有 (输入PEQ/LS/HS)", inDel: "有 (输入延时 0.00-15ms!)", ap: "有 (输入输出均支持AP全通)", outEQ: "全通道PEQ/6-48dB", adv: "双磁环供电、智能混音、密码锁", src: "OTG + 光纤 + 同轴 + 内置蓝牙", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "相当于DSP16DMAX II的12路版，完整保留ADAU1462与192kHz+输入延时。", "12路高功率全能旗舰，实拍用料规整。"),
+  m(...B_AW, "DSP10DMAX", "amp", "8×90W@4Ω / 135W@2Ω + 10路RCA出", "verified", "爱威2025官方目录(p.22明确列出AK5538/AK4458)", { dsp: "ADI 高性能DSP芯片 (具体尾号未写)", dspType: "ADI_1466_1467", codec: "AKM AK5538 (ADC, 768k/32bit) + AKM AK4458 (DAC, 768k/32bit)", codecType: "AKM_DISCRETE", amp: "8路大功率D类 (8×90W/135W)", ampType: "CLASS_D_BOOST", opamp: "专业音频运放 (未公布具体尾号)", lc: "Hi-End级专业音频电容", power: "8-32V宽幅高电平输入", io: "8高电平 / 2 RCA / 光纤(192k) / 同轴 / OTG(192k/24bit) / aptX-HD蓝牙5.0" }, { sr: "192kHz/32bit", inEQ: "有 (每输入5段PEQ/LS/HS)", inDel: "无 (规格表仅列输出延时0-20ms)", ap: "有 (输入输出均含1/2阶AP全通)", outEQ: "全通道31段PEQ", adv: "DLC动态响度、空间音频、智能混音", src: "OTG(192k/24bit) + aptX-HD蓝牙5.0 + 光纤同轴", srcTier: 18, ctrl: "选配 DRC V-4 (OTG带屏线控) / DRC V-3", ctrlTier: 12, mat: 10, prot: 8, ok: true }, "爱威在2025目录中明确披露了AK5538+AK4458独立旗舰编解码组合，配aptX-HD及192k OTG与空间音频算法。", "软硬件规格极其透明且均衡的8路强力机型。"),
+  m(...B_AW, "DSP8.1", "amp", "8×90W+250W@4Ω / 8×135W+350W@2Ω + 2 RCA出", "verified", "爱威2025官方目录(p.26拆解图+AK5538/AK4458)", { dsp: "ADI 高性能DSP芯片 (192kHz/32bit)", dspType: "ADI_1466_1467", codec: "AKM AK5538 (ADC) + AKM AK4458 (DAC)", codecType: "AKM_DISCRETE", amp: "9路高功率D类 (含1路250W/350W专推重低音)", ampType: "CLASS_D_BOOST", opamp: "专业音频运放", power: "双大磁环供电 + 8-32V输入 (拆解图可见双巨型环牛)", lc: "Hi-End级专业音频电容阵列 + 屏蔽方电感", io: "9高电平 / 光纤(192k) / 同轴 / OTG(192k) / aptX-HD蓝牙5.0" }, { sr: "192kHz/32bit", inEQ: "有 (5段PEQ/LS/HS)", inDel: "无 (仅列输出延时0-20ms)", ap: "有 (1/2阶AP全通)", outEQ: "全通道31段PEQ", adv: "DLC动态响度、空间音频、9路含重炮通道", src: "OTG(192k) + aptX-HD + 光纤同轴", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 10, prot: 8, ok: true }, "与DSP10DMAX同源AK5538+AK4458架构，直接把第9路做成350W@2Ω低音专线配双大磁环。", "免去外接低音功放的高阶8+1一体机。"),
+  m(...B_AW, "DSP6V5", "amp", "6×90W@4Ω / 135W@2Ω (8声道DSP功放)", "verified", "爱威2025官方目录(p.29拆解图+AK5538/AK4458)", { dsp: "ADI 高性能DSP芯片 (192kHz/32bit)", dspType: "ADI_1466_1467", codec: "AKM AK5538 (ADC) + AKM AK4458 (DAC)", codecType: "AKM_DISCRETE", amp: "6路大功率D类 + 4 RCA出", ampType: "CLASS_D_BOOST", opamp: "专业音频运放", power: "大磁环电源 + 8-32V输入", lc: "Hi-End音频电容 + 6路方型电感", io: "6高电平 / 光纤(192k) / 同轴 / OTG(192k) / aptX-HD蓝牙5.0" }, { sr: "192kHz/32bit", inEQ: "有 (5段PEQ/LS/HS)", inDel: "无 (仅列输出延时0-20ms)", ap: "有 (1/2阶AP全通)", outEQ: "全通道31段PEQ", adv: "DLC、空间音频、智能混音", src: "OTG(192k) + aptX-HD + 光纤同轴", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 10, prot: 8, ok: true }, "6路版本同样配备AK5538+AK4458独立解码与aptX-HD/192k OTG，未因路数少而减配核心转换器。", "极具竞争力的6路大功率中高端机。"),
+  m(...B_AW, "DSPA12PRO", "amp", "12×35W@4Ω / 50W@2Ω + 12 RCA出", "verified", "爱威2025官方目录(p.25明确1452+AK5538+AK4458VN)", { dsp: "车规级 ADI ADAU1452", dspType: "ADI_1452_1451", codec: "AKM AK5538 (ADC) + AKM AK4458VN (DAC)", codecType: "AKM_DISCRETE", amp: "12通道功放输出 (50W×12)", ampType: "CLASS_D_BOOST", power: "支持新能源高压电源 (高电平32Vpp)", io: "12高电平 / 光纤 / 同轴 / 蓝牙 / OTG" }, { sr: "192kHz/32bit标注", inEQ: "无 (规格表仅列输出均衡)", inDel: "无", ap: "有 (输出AP全通)", outEQ: "全通道31段PEQ", adv: "DLC、空间音频、自动音源切换、任意低音", src: "OTG + 光纤 + 同轴 + 蓝牙", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "官方明确列出车规ADAU1452配AK5538+AK4458VN，支持新能源高压供电。", "适合12喇叭新能源车无损对插的均衡型方案。"),
+  m(...B_AW, "DSPA12", "amp", "8×35W@4Ω / 50W@2Ω + 12 RCA出", "verified", "爱威2025官方目录(p.24明确1452+AK5538+AK4458VN)", { dsp: "车规级 ADI ADAU1452", dspType: "ADI_1452_1451", codec: "AKM AK5538 (ADC) + AKM AK4458VN (DAC)", codecType: "AKM_DISCRETE", amp: "8路功放 + 12路RCA输出", ampType: "CLASS_D_BOOST", power: "支持原车阻抗检测 + 新能源高压电源", io: "12高电平 / 光纤 / 同轴 / 蓝牙 / OTG" }, { sr: "192kHz/32bit标注", inEQ: "无", inDel: "无", ap: "有 (输出AP全通)", outEQ: "全通道31段PEQ", adv: "原车阻抗检测、智能混音", src: "OTG + 光纤 + 同轴 + 蓝牙", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 8, prot: 9, ok: true }, "与DSPA12PRO同硬件核心（1452+AK5538+AK4458VN），内置放大精简为8路，留足12路RCA。", "兼顾高阶编解码与高性价比的12路前级主力。"),
+  m(...B_AW, "DSPA10 II", "amp", "8×35W@4Ω / 50W@2Ω + 10 RCA出", "verified", "爱威2025官方目录(p.23拆解图+全参数)", { dsp: "ADI ADAU1462 (最新1462芯片)", dspType: "ADI_1466_1467", amp: "8路功放 + 10路RCA", ampType: "CLASS_D_BOOST", power: "双磁环供电 (实图可见)", lc: "6颗大容量电源滤波电容", io: "6高电平 + 4 RCA进 / 光纤 / 同轴 / 蓝牙 / OTG" }, { sr: "192kHz/24bit", inEQ: "无", inDel: "无", ap: "有 (输出AP全通)", outEQ: "全通道PEQ/6-48dB", adv: "密码锁、智能混音、8组预设", src: "OTG + 光纤 + 同轴 + 蓝牙", srcTier: 18, ctrl: "选配 DRC V-4 / DRC V-3", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "3800元档用上ADAU1462+双磁环+OTG，性价比十分突出。", "入门预算体验大内存1462与OTG的优选。"),
+  m(...B_AW, "DSPA8D", "amp", "6×50W + 8 RCA出 (OTG数字DSP功放)", "verified", "爱威2025官方目录(p.28明确AKM7735)", { dsp: "AKM AK7735 高性能DSP芯片 (官方明确)", dspType: "AKM_7738", codec: "AK7735片内/配套转换", codecType: "INTEGRATED", amp: "6×50W@4Ω D类", ampType: "CLASS_D_BOOST", power: "9-18V输入, 高电平8-32V", io: "6高电平 / 2 RCA / 光纤 / 同轴 / OTG / U盘 / 蓝牙5.0" }, { sr: "没有公开具体内部处理采样率", inEQ: "有 (5段PEQ/LS/HS)", inDel: "无", ap: "有 (输入输出均含1/2阶AP全通)", outEQ: "全通道31段PEQ", adv: "U盘+OTG直插、AK7735", src: "OTG + U盘 + 光纤同轴 + 蓝牙5.0", ctrl: "选配线控" }, "3280元明确给出AKM7735、U盘/OTG以及输入输出全通滤波。", "入门6路D类机里功能极全的诚意之作。"),
+  m(...B_AW, "DSP6-8", "pure", "6进8出 纯DSP处理器", "partial", "爱威2025官方目录(p.27全指标)", { power: "4V RMS RCA最大输出, THD 0.0004%, SNR 98dBA, 通道分离度90dB", io: "6高电平(2-15V) / 6 RCA / 光纤 / USB调音" }, { sr: "没有公开", inEQ: "没有公开核实", inDel: "没有公开核实", ap: "无 (0-180°相位控制)", outEQ: "6-48dB分频", adv: "极低0.0004% THD纯前级", src: "光纤 + 模拟", ctrl: "标配/适配带OLED屏幕单旋钮DRC线控器" }, "目录直接印出了0.0004%失真度与带屏旋钮线控实物图，但未写明DSP和DAC型号。", "高纯度6进8出纯前级。"),
+  m(...B_AW, "DSP6V4 / DSP4.1V4 / MDSP10 / MDSP12", "amp", "经典及专车系列DSP功放", "none", "爱威2025目录配件页(p.65兼容BT-5V2名单)", { amp: "多路功率放大", io: "支持BT-5V2蓝牙5.0模块" }, { outEQ: "31段EQ", adv: "兼容爱威BT-5V2蓝牙" }, "属目录配件列表中仍在兼容维护的上一代/专用型号，官方未列完整IC。", "核心芯片未公开。"),
+
+  // ================= 3. DEGO (埃曼德高) =================
+  m(...B_DEG, "DE-2416", "amp", "24进24出A²B旗舰 (8×50W+8×100W+8×160W)", "none", "DEGO 2026官方手册(p.32)", { amp: "24路阶梯功率 (50W+100W+160W)", ampType: "CLASS_D_BOOST", io: "A²B直通 / 24高电平 / 2 RCA / 光纤同轴 / 外置蓝牙 / 16 RCA出" }, { outEQ: "31段EQ", adv: "24路A²B超大型旗舰(SNR≥100dB, THD≤0.01%)" }, "2026最新A²B旗舰巨兽，业内推测与华南头部ODM大厂存在深厚合作，尚缺拆机图。", "官方未公开内部主控芯片丝印。"),
+  m(...B_DEG, "DE-1616EVO", "amp", "16进16出 (8×50W + 8×160W) DSP功放", "none", "DEGO 2026官方手册(p.32)", { amp: "8×50W + 8×160W", ampType: "CLASS_D_BOOST", io: "16高电平 / 2 RCA / 光纤同轴 / 选配A²B及蓝牙 / 16 RCA出" }, { outEQ: "31段EQ", adv: "SNR≥98dB, THD≤0.01%" }, "面向高端16喇叭系统的8+8阶梯功率机型。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-1618", "amp", "16进18出 (12×50W + 4×160W) DSP功放", "none", "DEGO 2026官方手册(p.32)", { amp: "12×50W + 4×160W", ampType: "CLASS_D_BOOST", io: "16高电平 / 2低电平 / 光纤同轴 / 内置蓝牙 / 18 RCA出" }, { outEQ: "31段EQ", adv: "18路前级输出, SNR≥98dB" }, "内置蓝牙且输出18路RCA，功率12+4阶梯配比。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-1220", "amp", "12进12出 + 12×160W大功率 A²B DSP功放", "none", "DEGO 2026官方手册(p.31)", { amp: "12×160W 全部高功率输出", ampType: "CLASS_D_BOOST", io: "12高电平 / 2低电平 / 光纤同轴 / 蓝牙 / A²B模块 / 12 RCA出" }, { outEQ: "31段EQ", adv: "全12路160W暴力输出 + A²B" }, "12路全部达到160W最大功率标称的高阶A²B机型。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-1216", "amp", "12进12出 + 10×100W + 2×200W D类", "verified", "行业拆机实测 + DEGO 2026手册(p.31)", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "三组独立DAC转换器", codecType: "PCM3168A", amp: "10×100W + 2×200W D类", ampType: "CLASS_D_BOOST", io: "12高电平 / 2 RCA / 光纤同轴 / 选配蓝牙 / 12高电平+12 RCA出" }, { sr: "48kHz", outEQ: "31段PEQ", adv: "ADAU1452 + 三组独立DAC" }, "经过媒体实测证实核心为ADAU1452+三组独立DAC的高功率机器。", "推力强劲且核心芯片已获核实的12路主力。"),
+  m(...B_DEG, "DE-1280", "amp", "12进12出 (10×80W@4Ω + 2×160W@2Ω)", "none", "DEGO 2026官方手册(p.31)", { amp: "10×80W + 2×160W", ampType: "CLASS_D_BOOST", io: "12高电平 / 2低电平 / 光纤同轴 / 内置蓝牙5.2 / USB音乐播放" }, { outEQ: "31段EQ", adv: "内置USB播放 + 蓝牙5.2, SNR≥102dB" }, "自带USB音乐播放与蓝牙5.2的高性价比12路机（零售¥4980）。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-1012AB", "amp", "10进10出 + 8×120W AB类架构", "none", "DEGO 2026官方手册(p.30)", { amp: "8×120W(型号标注AB类)", ampType: "CLASS_AB_BOOST", io: "10高电平 / 2 RCA / 光纤同轴 / 选配蓝牙 / 10 RCA出" }, { outEQ: "31段EQ", adv: "10Hz-20kHz宽频响, SNR≥95dB" }, "偏AB类听感取向的10路高推力型号。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-1080", "amp", "8进10出 + 8×70W", "none", "DEGO 2026官方手册(p.30)", { amp: "8×70W放大", ampType: "CLASS_D_BOOST", io: "8高电平 / 2 RCA / 光纤同轴 / 蓝牙模块 / 10 RCA出" }, { outEQ: "31段EQ", adv: "SNR≥94dB" }, "经典8进10出中端主力。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-5210AB", "amp", "4进6出 + 5×75W AB类", "none", "DEGO 2026官方手册(p.30)", { amp: "5×75W AB类放大", ampType: "CLASS_AB_BOOST", io: "4高电平 / 2 RCA / 内置蓝牙5.2 / 6 RCA出" }, { outEQ: "31段EQ", adv: "5路AB类带蓝牙5.2(THD≤0.035%)" }, "2026目录新增5路AB类轻改机型。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-4280", "amp", "4进6出 + 4×68W", "none", "DEGO 2026官方手册(p.29)", { amp: "4×68W放大", ampType: "CLASS_D_BOOST", io: "4高电平 / 2 RCA / 内置蓝牙 / 6 RCA出" }, { outEQ: "31段EQ", adv: "SNR 100dB, THD≤0.05%" }, "4路入门高性价比款（¥2380）。", "核心芯片未公开。"),
+  m(...B_DEG, "DE-4250", "amp", "4进6出 + 4×50W", "none", "DEGO 2026官方手册(p.29)", { amp: "4×50W放大", ampType: "CLASS_AB_CHIP", io: "4高电平 / 2低电平 / 内置蓝牙 / 6低电平出" }, { outEQ: "31段EQ", adv: "4.7Ω稳定, SNR≥98dB" }, "入门级无损对插款（¥1980）。", "核心芯片未公开。"),
+
+  // ================= 4. ETON (伊顿) =================
+  m(...B_ETN, "PP 10-12", "amp", "12路DSP功放 (4×70W + 6×100W@4Ω/2Ω)", "none", "ETON 2026经销商手册(p.24)", { amp: "10/12路高效D类 (THD+N 0.003%, 桥接2×140W+3×200W)", ampType: "CLASS_D_UHD", io: "多路高电平 / 光纤 / 扩展控制口" }, { outEQ: "全通道PEQ", adv: "2026全新12路PP旗舰 (SNR 98dB)" }, "预计与PP 4-8同属伊顿新一代高精度ADI SigmaDSP平台，尚缺PP 10-12单独拆机图。", "2026伊顿十二路大功率旗舰（零售¥32250）。"),
+  m(...B_ETN, "PP 4-8", "amp", "4路D类(4×70W@4Ω/140W桥) + 8路DSP", "verified", "hifitest.de 2026拆机 & ETON 2026手册(p.24)", { dsp: "ADI ADAU1463", dspType: "ADI_1466_1467", codec: "2 × TI PCM1864 (4路独立ADC)", codecType: "TI_PCM_SEP", amp: "紧凑超低失真D类 (THD+N 0.003%, SNR 105dB)", ampType: "CLASS_D_UHD", lc: "全密封封装电感 + 高精度薄膜电容", io: "高电平 / 光纤 / RCA输出" }, { sr: "48kHz", outEQ: "参数EQ", adv: "1463+双PCM1864, 0.003%超低失真" }, "2026最新登场的紧凑德系机，用上ADAU1463配双TI PCM1864与全封闭电感。", "失真仅0.003%、信噪比105dB的高精度4路小钢炮。"),
+  m(...B_ETN, "STEALTH 7.1 DSP", "amp", "7路D类(5×100W@4Ω + 2×180W@2Ω)", "verified", "hifitest.de 拆机 & ETON 2026手册(p.25)", { dsp: "AKM AK7738", dspType: "AKM_7738", codec: "AK7738内置 + AKM接收芯片", codecType: "INTEGRATED", amp: "7通道大功率D类 (THD+N 0.003%)", ampType: "CLASS_D_UHD", io: "6高电平 / 6低电平 / 光纤 / WiFi无损天线 / 1低音RCA" }, { sr: "48kHz", outEQ: "参数EQ", adv: "WiFi高清无线流媒体直推", src: "WiFi无损直推 + 光纤", srcTier: 18 }, "全AKM生态无线流媒体机器，实测功率与低失真兼备。", "带原生WiFi高清输入的德系强力7.1机。"),
+  m(...B_ETN, "Mini 150.4 DSP", "amp", "4×100W@4Ω/150W@2Ω + 8路DSP", "verified", "hifitest.de 实机拆解评测", { dsp: "AKM高性能音频DSP", dspType: "AKM_7738", codec: "AKM AK5558 (ADC) + AK4458 (DAC) 32-bit旗舰组!", codecType: "AKM_DISCRETE", amp: "2颗高功率立体声D类功放IC (实测4×145W@2Ω)", ampType: "CLASS_D_BOOST", io: "4高电平 / 光纤 / WiFi高清模块" }, { sr: "48kHz", outEQ: "参数EQ", adv: "极小体积塞入AK5558+AK4458顶级解码", src: "WiFi高清 + 光纤" }, "巴掌大4路功放里塞进AK5558+AK4458独立旗舰转换芯片。", "被低估的德系小尺寸高音质猛兽。"),
+  m(...B_ETN, "Stage 4 / Stage 6", "amp", "4路 / 6路 紧凑D类DSP功放", "verified", "hifitest.de 拆机评测", { dsp: "独立DSP子卡芯片 (拆机确认与功放分卡，未标尾号)", amp: "每2通道一颗集成D类IC (2×150W级)", ampType: "CLASS_D_BOOST", pcb: "DSP子卡竖插隔离布局" }, { sr: "48kHz", outEQ: "参数EQ", adv: "高性价比快改" }, "性价比入门级紧凑系列，做工规整。", "推力实惠的入门德系选择。"),
+
+  // ================= 5. AUDISON (欧迪臣) =================
+  m(...B_AUD, "Forza AF M12.14 bit", "amp", "8进14出DSP + 12×60W@4Ω / 90W@2Ω", "verified", "Audison官方Forza技术手册", { dsp: "ADI ADAU1467 (96kHz)", dspType: "ADI_1466_1467", codec: "Cirrus Logic CS4365/CS4385独立转换", codecType: "CS_DISCRETE", amp: "ADT (Audison D类, 96kHz Hi-Res认证)", ampType: "CLASS_D_UHD", power: "DSP与功放级双独立电源", lc: "定制低失真D类输出LC滤波网络", io: "8高电平(可扩展12) + 选配F2O光纤同轴 + B-CON II(LDAC)" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "bit Drive平台、电气分析仪、USB麦RTA", src: "选配F2O光纤同轴 + 选配B-CON II (LDAC 96k/24bit)", srcTier: 12, ctrl: "选配 DRC MP CAN (OLED显示+切歌/EQ切)", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "全新Forza平台彻底补齐了算力与原车逆向算法，配合B-CON II支持LDAC无线96kHz。", "意系96kHz Hi-Res 12路旗舰一体机，软硬件极其均衡。"),
+  m(...B_AUD, "Forza AF M8.14 bit", "amp", "8进14出DSP + 8×90W@4Ω / 140W@2Ω", "verified", "Audison官方Forza手册", { dsp: "ADI ADAU1467 (96kHz)", dspType: "ADI_1466_1467", codec: "Cirrus Logic多通道独立转换", codecType: "CS_DISCRETE", amp: "ADT 8路全桥接D类 (4×280W桥接)", ampType: "CLASS_D_UHD", power: "DSP与功放双独立供电", io: "8高电平 + 可选扩展卡 + 6 RCA出" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "bit Drive平台、RTA校准", src: "选配F2O光纤同轴 + B-CON II (LDAC)", srcTier: 12, ctrl: "选配 DRC MP CAN (OLED彩屏控)", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "与M12.14同源ADAU1467，单路推力大幅增大。", "适合对推力要求更高的前三分频+后门+低音系统。"),
+  m(...B_AUD, "Forza AF M5.11 bit", "amp", "8进11出DSP + 4×100W + 1×400W/600W", "partial", "Audison官方Forza目录", { dsp: "ADI ADAU1467 (Forza统一平台)", dspType: "ADI_1466_1467", codec: "Cirrus Logic多通道方案", codecType: "CS_DISCRETE", amp: "ADT 4路全频D类 + 1路600W@2Ω强力低音", ampType: "CLASS_D_UHD", power: "1200W总功率大电流供电", io: "8高电平 + 6 RCA出" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "bit Drive平台", src: "选配F2O + B-CON II", srcTier: 12, ctrl: "选配 DRC MP CAN", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "Forza系列中专攻“4+1大低音炮”的旗舰一体机。", "5声道一体机里的顶级推力选手。"),
+  m(...B_AUD, "Forza AF M1.7 bit", "amp", "7路DSP + 1×600W@4Ω / 1200W@1Ω低音D类", "partial", "Audison官方Forza目录", { dsp: "Forza平台DSP (7路)", dspType: "ADI_1466_1467", amp: "1200W单声道重低音ADT D类", ampType: "CLASS_D_UHD", io: "8高电平/RCA + 6路RCA处理输出" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "低音功放兼任6路全车DSP前级", src: "选配F2O + B-CON II", srcTier: 12, ctrl: "选配 DRC MP CAN", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "极具巧思的单路炮放带全车DSP中枢架构。", "适合搭配已有高端多声道纯功放的超低音玩家。"),
+  m(...B_AUD, "Forza AF C8.14 bit", "amp", "8进14出DSP + 8×65W@4Ω / 100W@2Ω", "partial", "Audison官方Forza目录", { dsp: "ADI ADAU1467 (Forza紧凑版)", dspType: "ADI_1466_1467", codec: "Cirrus Logic多通道转换", codecType: "CS_DISCRETE", amp: "ADT 8路紧凑D类 (800W总功率)", ampType: "CLASS_D_UHD", io: "8高电平 + 6 RCA出" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "bit Drive平台", src: "选配F2O + B-CON II", srcTier: 12, ctrl: "选配 DRC MP CAN", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "M8.14的紧凑高性价比版，核心96kHz处理不变。", "体积受限又想用最新一代Forza软件平台的优选。"),
+  m(...B_AUD, "Forza AF C4.10 bit", "amp", "8进10出DSP + 4×90W@4Ω / 150W@2Ω", "partial", "Audison官方Forza目录", { dsp: "ADI ADAU1467 (Forza平台)", dspType: "ADI_1466_1467", amp: "ADT 4路全桥接D类 (600W)", ampType: "CLASS_D_UHD", io: "8高电平 + 6 RCA出" }, { sr: "96kHz", inEQ: "有 (De-EQ)", inDel: "有 (De-Time)", ap: "有 (De-Phase)", outEQ: "全通道PEQ", adv: "bit Drive平台", src: "选配F2O + B-CON II", srcTier: 12, ctrl: "选配 DRC MP CAN", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "4路大推力紧凑版Forza。", "适合前两分频+外接低音或后级拓展。"),
+  m(...B_AUD, "Prima AP F8.9 bit", "amp", "9路DSP + 8×85W@4Ω / 130W@2Ω", "verified", "Audison AP F8.9 bit官方说明书", { dsp: "32-bit 147MHz Cirrus Logic DSP", dspType: "CS_47048", codec: "片内24-bit AD/DA", codecType: "INTEGRATED", amp: "8路高功率D类", ampType: "CLASS_D_BOOST", io: "6高电平 + 光纤 + 1低音RCA出" }, { sr: "48kHz", inEQ: "有 (De-EQ)", inDel: "无", ap: "无", outEQ: "10段PEQ", adv: "专车预置旋钮、USS", src: "光纤 + 选配B-CON(经光纤直入)", srcTier: 12, ctrl: "选配 DRC MP (OLED屏控)", ctrlTier: 12, mat: 8, prot: 7, ok: true }, "32-bit 147MHz+内置24位AD/DA规格明确对应Cirrus Logic CS47048平台。", "推力远超AP8.9的老代主力，但软件与芯片已让位于Forza AF系列。"),
+  m(...B_AUD, "Prima AP 8.9 bit", "amp", "9路DSP + 8×35W@4Ω / 65W@2Ω", "verified", "Audison Prima官方技术规格书", { dsp: "Cirrus Logic 32-bit 147MHz DSP (官方标明)", dspType: "CS_47048", codec: "片内24-bit AD/DA", codecType: "INTEGRATED", amp: "8路紧凑低发热D类", ampType: "CLASS_D_BOOST", io: "6高电平 + 光纤 + 1 RCA出" }, { sr: "48kHz", inEQ: "有 (Auto De-EQ)", inDel: "无", ap: "无", outEQ: "10段PEQ", adv: "7组原厂预设、USS", src: "光纤 + 选配B-CON", srcTier: 12, ctrl: "选配 DRC MP", ctrlTier: 12, mat: 8, prot: 7, ok: true }, "CS47048标准架构，单路35W功率偏温和。", "早年经典专车轻改机，适合原车或高灵敏度入门喇叭。"),
+  m(...B_AUD, "Prima AP 5.9 bit", "amp", "9路DSP + 2×20W + 2×50W + 1×150W", "verified", "Audison Prima白皮书", { dsp: "Cirrus Logic 32-bit 147MHz DSP", dspType: "CS_47048", codec: "片内24-bit AD/DA", codecType: "INTEGRATED", amp: "高音+中低音+低音三阶非对称D类", ampType: "CLASS_D_BOOST", io: "6高电平 + 光纤 + 4 RCA出" }, { sr: "48kHz", inEQ: "有 (De-EQ)", inDel: "无", ap: "无", outEQ: "10段PEQ", adv: "非对称功率专为二分频+低音优化", src: "光纤", srcTier: 12, ctrl: "选配 DRC MP", ctrlTier: 12, mat: 8, prot: 7, ok: true }, "同样基于147MHz/32位架构，巧思在于把功率直接按高/低音需求拆开。", "经典的极简主动两分频+小低音快改方案。"),
+  m(...B_AUD, "Prima AP 4.9 bit", "amp", "9路DSP + 4×70W@4Ω / 130W@2Ω", "verified", "Audison Prima白皮书", { dsp: "Cirrus Logic 32-bit 147MHz DSP", dspType: "CS_47048", codec: "片内24-bit AD/DA", codecType: "INTEGRATED", amp: "4路可桥接D类", ampType: "CLASS_D_BOOST", io: "6高电平 + 光纤 + 5 RCA出" }, { sr: "48kHz", inEQ: "有 (De-EQ)", inDel: "无", ap: "无", outEQ: "10段PEQ", adv: "可预留5路RCA接外部功放", src: "光纤", srcTier: 12, ctrl: "选配 DRC MP", ctrlTier: 12, mat: 8, prot: 7, ok: true }, "147MHz 32位平台4路版本。", "适合入门4路推动加后级拓展。"),
+  m(...B_AUD, "bit One HD Virtuoso", "pure", "12进13出 旗舰纯DSP (IIR 13ch / FIR 9ch)", "verified", "Audison bit One HD官方白皮书 & hifitest.de拆机", { dsp: "ADI SHARC™ 450MHz 32位浮点DSP (官方明确)", dspType: "ADI_SHARC", codec: "4 × Cirrus Logic 24/192独立转换器", codecType: "CS_DISCRETE", opamp: "TI OPA系列音频运放 (意厂白皮书提及Texas OPA)", pcb: "数字/模拟板间加装金属屏蔽隔板", io: "12高电平 / 6 RCA / 2组光纤(192k) / AD-Link数字直驱" }, { sr: "96kHz", inEQ: "有 (Auto De-EQ)", inDel: "有 (Auto De-Time 去原厂延时)", ap: "有 (De-Phase)", outEQ: "全通道独立PEQ", adv: "支持FIR线性相位(9路)、Polarity自动极性", src: "双192k光纤 + 选配B-CON II (LDAC经光纤直入, 无机身原生OTG)", srcTier: 12, ctrl: "标配/适配 DRC MP (OLED显示摇杆线控)", ctrlTier: 12, mat: 10, prot: 9, ok: true }, "意系重物理隔离、ADI SHARC浮点算力与FIR线性相位滤波器的顶级旗舰结晶。", "功能极其全面的传统顶级纯DSP代表，全套De-EQ/De-Time/De-Phase去原厂劣化极其彻底。"),
+  m(...B_AUD, "bit One.1", "pure", "8路经典初代纯DSP", "none", "Audison历史资料 (未公开IC丝印)", { io: "8高电平 / 光纤 / 同轴 / AD-Link" }, { sr: "48kHz", inEQ: "有 (De-EQ)", outEQ: "31段图示EQ", adv: "初代经典标准" }, "早期经典老款纯DSP，已退市多年。", "二手淘机需注意供电电容老化及老PC驱动兼容。"),
+  m(...B_AUD, "bit Nove", "pure", "9路中端纯DSP", "none", "Audison bit Nove官方手册", { io: "6高电平 / 2光纤 / 9 RCA出" }, { sr: "48kHz", inEQ: "有 (De-EQ)", inDel: "无", ap: "无", outEQ: "10段PEQ", adv: "介于bit Ten与bit One之间、含USS", src: "双光纤输入", srcTier: 12, ctrl: "选配 DRC MP", ctrlTier: 12, mat: 8, prot: 7, ok: true }, "上代9路纯处理器。", "暂无内部芯片拆机记录。"),
+  m(...B_AUD, "bit Ten / bit Ten D", "pure", "5路入门纯DSP", "verified", "Audison bit Ten官方手册 & 日本代理规格", { dsp: "Cirrus Logic 32-bit 147MHz DSP (官方明确)", dspType: "CS_47048", codec: "24-bit AD/DA内置", codecType: "INTEGRATED", io: "4高电平 / bit Ten D含光纤及AD-Link" }, { sr: "48kHz", inEQ: "有 (De-EQ)", inDel: "无", ap: "无", outEQ: "31段GEQ", adv: "入门5路经典、免PC基础校准", src: "光纤(仅Ten D) / 模拟", srcTier: 12, ctrl: "标配 DRC基础线控", ctrlTier: 9, mat: 5, prot: 7, ok: true }, "官方明确采用Cirrus Logic 32bit/147MHz方案的普及型5路纯DSP。", "经典高性价比入门纯处理器。"),
+
+  // ================= 6. HELIX / MATCH / BRAX / MOSCONI =================
+  m(...B_HEL, "NEXT DSP ULTRA XT", "pure", "12进16出 全新超级旗舰纯DSP (EISA 2026-2027)", "verified", "Audiotec Fischer官网 & hifitest.de", { dsp: "双核 64-bit DSP (96kHz/32-bit)", dspType: "ADI_1466_1467", codec: "最新一代 ESS SABRE A/D与D/A (独立电源)", codecType: "ESS_SABRE", opamp: "TI / BurrBrown OPA SoundPlus™ 超低噪运放", power: "A/D与D/A各自独立稳压供电, 32V输入", lc: "德国WIMA薄膜耦合与高阶音频滤波电解", io: "12高电平 / 光纤 / 同轴 / 原生USB-C PerfectStream / 16 RCA出" }, { sr: "96kHz", inEQ: "有 (15段+AISA)", inDel: "有", ap: "有", outEQ: "16通道全独立PEQ", adv: "DSP PC-Tool 6、DLC动态响度、原生USB-C直连", src: "原生USB-C无损直连 + 光纤/同轴 + HEC BT HD", srcTier: 18, ctrl: "选配 DIRECTOR (2.8寸彩屏) / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "首次从AKM全面切换至ESS Sabre AD/DA并加入原生USB-C音频口。", "当前车载16通道纯DSP的新一代技术标杆。"),
+  m(...B_HEL, "DSP ULTRA S", "pure", "8进12出 旗舰纯DSP", "verified", "Audiotec Fischer官网 & hifitest.de", { dsp: "ADI ADAU1462 + ADAU1452 (双核)", dspType: "ADI_1466_1467", codec: "AKM AK5558 (ADC) + 2×AK4456 (DAC)", codecType: "AKM_DISCRETE", opamp: "TI / BurrBrown OPA SoundPlus™ 系列超低噪运放 (官方明确)", power: "32V RMS输入, 8V RCA高电压输出", lc: "WIMA薄膜电容 + 日系Nichicon音频滤波电容", io: "8高电平 / 光纤 / 同轴(192k) / HEC扩展槽 / 12 RCA出" }, { sr: "96kHz", inEQ: "有 (AISA+Input EQ)", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO平台、VCP、TuneEQ", src: "光纤/同轴 + 选配 HEC HD-Audio USB (192k异步) / BT HD", srcTier: 18, ctrl: "选配 DIRECTOR (触摸彩屏) / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "双核ADI释放96kHz+VCP虚拟通道全算力，运放明确采用BurrBrown OPA SoundPlus。", "市场保有量极大的12路纯前级基准机。"),
+  m(...B_HEL, "DSP PRO MK3", "pure", "8进10出 高端纯DSP", "verified", "Audiotec Fischer官网 & 拆机资料", { dsp: "2 × ADI ADAU1452", dspType: "ADI_1452_1451", codec: "AKM 32-bit独立ADC/DAC", codecType: "AKM_DISCRETE", power: "ACO协处理器 + ADEP.3", lc: "WIMA薄膜 + 日系音频电容", io: "8高电平 / 光纤 / 同轴 / HEC槽 / 10 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO全功能、VCP、TuneEQ", src: "光纤/同轴 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "10路发烧主动分频的经典主力。", "96kHz AKM润泽音色与强大PC-Tool调音工具兼得。"),
+  m(...B_HEL, "DSP.3S", "pure", "6进8出 甜品级纯DSP", "verified", "Audiotec Fischer官网", { dsp: "1 × ADI 64-bit 295MHz DSP", dspType: "ADI_1452_1451", codec: "AKM 32-bit AD/DA", codecType: "AKM_DISCRETE", power: "ACO + ADEP.3", io: "6高电平 / 光纤 / HEC槽 / 8 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO全功能、TuneEQ", src: "光纤 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "单核ADAU1452跑8路96kHz游刃有余。", "8路分体前级最具性价比之选。"),
+  m(...B_HEL, "DSP MINI MK2", "pure", "4进6出 紧凑纯DSP", "verified", "hifitest.de 拆机评测", { dsp: "ADI ADAU1451 (96kHz)", dspType: "ADI_1452_1451", codec: "Burr-Brown (TI) PCM3168 (全平衡)", codecType: "PCM3168A", pcb: "MK2优化低噪前端布线", io: "4高电平 / 光纤 / HEC槽 / 6 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO完整功能、TuneEQ", src: "光纤 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "单颗PCM3168在6路系统上实现全平衡输入。", "两分频+低音系统入门首选纯DSP。"),
+  m(...B_HEL, "P SIX DSP ULTIMATE", "amp", "6进12出DSP + 6路Ultra HD D类", "verified", "hifitest.de 2022拆机 & MKII资料", { dsp: "2 × ADI SigmaDSP (96kHz双核)", dspType: "ADI_1452_1451", codec: "32-bit Hi-Res独立AD/DA", codecType: "AKM_DISCRETE", amp: "Ultra HD Class D (频宽40kHz+)", ampType: "CLASS_D_UHD", power: "高功率密度升压 + ACO", lc: "德国WIMA薄膜 + Nichicon电解 + OS-CON固态电容 + 屏蔽电感", io: "6高电平 / 光纤 / 同轴 / HEC槽 / 4 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "96kHz全链路功放、VCP、TuneEQ", src: "光纤/同轴 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "突破一体机功放端只跑48kHz频宽的传统局限，电容阵列堆料极猛。", "6路一体机中的绝对音质天花板。"),
+  m(...B_HEL, "V EIGHT DSP ULTIMATE", "amp", "12进14出DSP + 8路D类", "verified", "hifitest.de 2025拆机实测", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "2 × Burr-Brown (TI) PCM3168", codecType: "PCM3168A", amp: "8路Pure Class GD功放 (将LC滤波纳入负反馈NFB)", ampType: "CLASS_D_UHD", power: "1kW级高效率精密电源 (2×40A)", lc: "紧凑精密电感与高压低ESR电容阵列", io: "12高电平 / 光纤 / HEC槽 / 6 RCA出 (NEXT版含USB-C)" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "12路高电平抓取+ACO+VCP+TuneEQ", src: "光纤 + 选配 HEC USB/BT HD (NEXT版内置USB-C)", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "双PCM3168实现12路高电平抓取与低底噪。", "8路一体机中的标杆水准。"),
+  m(...B_HEL, "V TWELVE DSP MK2", "amp", "12路D类 + 14路DSP", "verified", "Audiotec Fischer官网", { dsp: "ADI 64-bit 295MHz DSP", dspType: "ADI_1452_1451", codec: "AKM 32-bit AD/DA", codecType: "AKM_DISCRETE", amp: "12路Pure Class GD", ampType: "CLASS_D_BOOST", power: "最高32V高电平输入", io: "12高电平 / 光纤 / HEC槽 / 2 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO + VCP + TuneEQ", src: "光纤 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "MK2版针对更高电压豪车原厂功放升级耐压。", "12路豪车集成旗舰。"),
+  m(...B_HEL, "V EIGHTEEN DSP", "amp", "18路D类功放 + 20路DSP", "verified", "hifitest.de 2023拆机", { dsp: "2 × ADI ADAU1452 (底板下方双核)", dspType: "ADI_1452_1451", codec: "多片独立转换器", codecType: "AKM_DISCRETE", amp: "18路D类功放", ampType: "CLASS_D_BOOST", pcb: "功放与双DSP双层分离布局", power: "18路高电平带ADEP.3", io: "18高电平 / 6 RCA / 光纤 / HEC槽 / 2 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "VCP、TuneEQ、专为17+喇叭系统设计", src: "光纤 + 选配 HEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "双ADAU1452保障20路运算不卡顿。", "目前欧美大厂中功率通道数最多的超级一体机。"),
+  m(...B_HEL, "M SIX DSP", "amp", "6×100W D类 + 10路DSP", "verified", "Audiotec Fischer官网M SIX手册", { dsp: "ADI 64-bit 295MHz DSP", dspType: "ADI_1452_1451", codec: "BurrBrown AD/DA (手册明确)", codecType: "PCM3168A", amp: "6×100W@4Ω/2Ω D类", ampType: "CLASS_D_BOOST", io: "6高电平 / 光纤 / MEC槽 / 4 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO完整功能、TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "紧凑型6路100W高性价比机器。", "M系列实用代表，BB芯片底噪稳健。"),
+  m(...B_HEL, "M FOUR DSP", "amp", "4×100W D类 + 10路DSP", "verified", "Audiotec Fischer官网M FOUR手册", { dsp: "ADI 64-bit 295MHz DSP", dspType: "ADI_1452_1451", codec: "AKM 32-bit AD/DA (手册明确)", codecType: "AKM_DISCRETE", amp: "4×100W D类", ampType: "CLASS_D_BOOST", io: "4高电平 / 光纤 / MEC槽 / 6 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO完整功能、TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "手册显示M FOUR用的是AKM 32-bit转换器，不同于M SIX的BB。", "4×100W+6路前级输出灵活性高。"),
+  m(...B_HEL, "AMPLIFY 206 DSP", "amp", "6路D类 + 12路DSP", "verified", "hifitest.de 2026实机拆解 & 官网", { dsp: "1 × ADI 295MHz 64-bit DSP", dspType: "ADI_1452_1451", codec: "ADC: BurrBrown 24bit · DAC: AKM 24bit", codecType: "PCM3168A", amp: "德国英飞凌 MERUS™ 双通道D类芯片 (超高效率)", ampType: "CLASS_D_BOOST", power: "强力环形变压器供电", lc: "16颗小型高密度缓冲电解电容阵列", io: "6高电平 + 光纤 + 6 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "VCP虚拟通道、TuneEQ", src: "光纤(无HEC槽, 仅光纤数字口)", srcTier: 12, ctrl: "选配 CONDUCTOR / URC.3", ctrlTier: 9, mat: 10, prot: 10, ok: true }, "官方明示BB ADC+AKM DAC混搭，德国拆机证实功放端同样选用英飞凌MERUS系列。", "新一代高性价比紧凑6路机。"),
+  m(...B_HEL, "IMPACT ISM 400.2DSP", "amp", "2×400W大功率D类 + 多路DSP", "partial", "Audiotec Fischer官网", { dsp: "ADI 64-bit DSP", dspType: "ADI_1452_1451", amp: "2路超大功率D类(推超低音/重型中低音)", ampType: "CLASS_D_BOOST", io: "支持DSP前级扩展" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "PEQ", adv: "带DSP的大功率两路功放、TuneEQ", src: "光纤 + HEC扩展", srcTier: 18, ctrl: "选配 CONDUCTOR / DIRECTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "填补两路超强推力带DSP的市场空白。", "适合单独推巨型超低音或双8寸门板炮。"),
+
+  m(...B_MAT, "UP 10DSP", "amp", "10路D类(8+2低音) + 11路DSP", "partial", "Audiotec Fischer官网", { dsp: "ADI 64-bit 295MHz SigmaDSP", dspType: "ADI_1452_1451", amp: "8×65W + 2×90/160W低音Class GD", ampType: "CLASS_D_BOOST", io: "8高电平 / 光纤 / MEC槽 / 1 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO + AISA + VCP + TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "与Helix共享平台，专车插拔设计。", "10路原位无损升级神器。"),
+  m(...B_MAT, "UP 8DSP", "amp", "8路D类(6+2低音) + 9路DSP", "partial", "hifitest.de UP 8DSP拆机", { dsp: "ADI 64-bit SigmaDSP", dspType: "ADI_1452_1451", amp: "6×65W + 2×90/160W Class GD", ampType: "CLASS_D_BOOST", io: "6高电平 / 光纤 / MEC槽 / 1 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO完整软件 + TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "与Helix同源。", "经典8路快插主机。"),
+  m(...B_MAT, "UP 8BMW", "amp", "宝马专车8路D类 + 9路DSP", "partial", "Match官网", { dsp: "ADI 64-bit SigmaDSP", dspType: "ADI_1452_1451", amp: "6×65W + 2×90/160W (直推宝马座椅炮)", ampType: "CLASS_D_BOOST", io: "宝马专用接口 + 光纤 + MEC槽" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "专车即插即用 + TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "UP 8DSP的宝马原装位定制壳体版。", "宝马HiFi选配无损升级最优解之一。"),
+  m(...B_MAT, "UP 6DSP", "amp", "6路D类(4+2低音) + 7路DSP", "partial", "Match官网", { dsp: "ADI 64-bit SigmaDSP", dspType: "ADI_1452_1451", amp: "4×65W + 2×90/160W Class GD", ampType: "CLASS_D_BOOST", io: "4高电平 / 光纤 / MEC槽 / 1 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO平台 + TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "6路紧凑快插机。", "入门原位加装高性价比之选。"),
+  m(...B_MAT, "PP 86DSP MK2", "amp", "8×55W D类 + 9路DSP", "partial", "Match官网", { dsp: "ADI 64-bit SigmaDSP", dspType: "ADI_1452_1451", amp: "8×55W Class GD", ampType: "CLASS_D_BOOST", io: "双20pin Match专车线束 + 光纤 + MEC槽" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "ACO平台 + TuneEQ", src: "光纤 + 选配 MEC USB/BT HD", srcTier: 18, ctrl: "选配 DIRECTOR / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "对称8×55W无损对插经典机型。", "适合大众/日系等常规8喇叭车型。"),
+  m(...B_MAT, "M 5.4DSP", "amp", "5路超迷你D类(4×35W+1×90W) + 9路DSP", "partial", "Match官网", { dsp: "ADI 64-bit SigmaDSP", dspType: "ADI_1452_1451", amp: "超迷你5路Class GD", ampType: "CLASS_D_BOOST", io: "4高电平 / 光纤 / 4 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "可塞进中控手套箱的超小机身", src: "光纤(无MEC槽)", srcTier: 12, ctrl: "选配 CONDUCTOR / URC.3", ctrlTier: 9, mat: 10, prot: 10, ok: true }, "体积极其小巧。", "极端受限空间安装首选。"),
+  m(...B_BRX, "BRAX DSP", "pure", "12路旗舰无妥协纯DSP", "verified", "hifitest.de & 官网", { dsp: "3 × ADI顶级SigmaDSP (192kHz/32-bit)", dspType: "ADI_1466_1467", codec: "模块化32-bit独立顶级AKM/ESS卡", codecType: "AKM_DISCRETE", opamp: "Burr-Brown顶级运放阵列", pcb: "模块化分体插卡高隔离架构", power: "全分立多级稳压供电", lc: "德国WIMA薄膜电容及发烧音频元件", io: "DiSAC数字直驱 + 光纤 + 同轴 + USB音频" }, { sr: "192kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道31段PEQ", adv: "三核无降频192kHz、AISA、TuneEQ、VCP", src: "原生USB + 双光纤 + 同轴", srcTier: 18, ctrl: "选配 DIRECTOR (大彩屏触摸) / CONDUCTOR", ctrlTier: 12, mat: 10, prot: 10, ok: true }, "不计体积和成本的三核顶级架构。", "车用纯DSP神坛级设备。"),
+
+  m(...B_MOS, "DSP 8to12 Aerospace", "pure", "8进12出 航空级纯DSP", "verified", "国内深度拆机实拍评测 & 官网", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", codec: "CS5363 (ADC) + ADI AD1962 (12路192k DAC)", codecType: "AD_1962", opamp: "ADI AD8512军工运放 + NE5532 (无输出耦合电容!)", power: "双电源±5~15V运放供电", lc: "去除音频路径输出耦合电解电容，极低音染直耦", io: "8高电平 / 光纤 / 同轴 / 扩展模块 / 12 RCA出" }, { sr: "96kHz/192kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道PEQ", adv: "无输出电容直耦模拟通道", src: "光纤/同轴 + 选配MOS-BTS(LDAC/aptX)等", srcTier: 12, ctrl: "选配 RC-MINI / RCD OLED线控", ctrlTier: 12, mat: 8, prot: 9, ok: true }, "意系极度执着模拟透明度的力作。", "极佳的通透度与纯正意式调音底色。"),
+  m(...B_MOS, "DSP 6to8 Aerospace", "pure", "6进8出 纯DSP", "partial", "Mosconi官网", { dsp: "ADI SigmaDSP系列", dspType: "ADI_1452_1451", io: "6输入 / 光纤 / 8 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "30段PEQ", adv: "Aerospace航空级屏蔽调音", src: "光纤 + 蓝牙扩展", srcTier: 12, ctrl: "选配 RCD OLED线控", ctrlTier: 12, mat: 8, prot: 9, ok: true }, "8to12的8路精简版。", "适合三分频无超低音或两分频发烧分体系统。"),
+  m(...B_MOS, "PICO 8|12 DSP", "amp", "8路D类(8×44W) + 12路DSP", "verified", "hifitest.de 2020拆机", { dsp: "ADI 96kHz平台", dspType: "ADI_1452_1451", amp: "8路意式微型高频宽D类 (实测40kHz)", ampType: "CLASS_D_UHD", io: "8高电平 / 光纤 / 4 RCA出" }, { sr: "96kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道30段PEQ", adv: "96kHz宽频响微型机身", src: "光纤 + 选配蓝牙模块", srcTier: 12, ctrl: "选配 RC-MINI / RCD", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "超小体积实现40kHz实测高频延伸。", "意大利原产迷你高解析代表。"),
+  m(...B_MOS, "PICO 6|8 DSP", "amp", "6路D类(4×50W+2×90W) + 8路DSP", "verified", "hifitest.de 2018拆机", { dsp: "ADI ADAU1451", dspType: "ADI_1452_1451", amp: "4路全频 + 2路高功率D类", ampType: "CLASS_D_BOOST", io: "6高电平 / 光纤 / 2 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "30段PEQ", adv: "极小机身推4+2配置", src: "光纤 + 选配蓝牙", srcTier: 12, ctrl: "选配 RC-MINI / RCD", ctrlTier: 12, mat: 8, prot: 8, ok: true }, "ADAU1451经典紧凑方案。", "隐蔽安装的意系优选。"),
+  m(...B_MOS, "D2 80.6 DSP / D2 100.4 DSP", "amp", "6×80W / 4×100W D类 + DSP", "partial", "hifitest.de评测", { amp: "意式高速D类", ampType: "CLASS_D_BOOST", io: "高电平 / 光纤输出 / RCA出" }, { sr: "48kHz", outEQ: "30段PEQ", adv: "带光纤数字输出" }, "将Gladen D2功放与DSP二合一。", "早年紧凑型D类DSP开山之作。"),
+
+  // ================= 7. 优美声 / 歌航 / 芬朗 / 交叉火力 =================
+  m(...B_UMI, "AUTO4.6 (Smart)", "amp", "4进6出(5.1声道) 智能自动调音DSP功放", "partial", "优美声官方公开产品资料", { dsp: "Cirrus Logic CS系列 (官方宣传凌云逻辑芯片)", dspType: "CS_47048", amp: "4路功率放大 + 2路低电平拓展", ampType: "CLASS_AB_CHIP", io: "专车无损线束 / 蓝牙 / 自动调音麦口" }, { outEQ: "31段EQ", adv: "Smart麦克风采样一键自动调音" }, "高度符合CS47048单芯片+4路功放的入门智能调音标准架构。", "主打一键自动调音、解决小店调音痛点的经典普及款。"),
+  m(...B_UMI, "AUTO456", "amp", "4进6出 智能中央处理器/DSP功放", "partial", "优美声官方资料 & 媒体拆解报道", { dsp: "Cirrus Logic CS系列 300MIPS双核级 (宣传凌云逻辑)", dspType: "CS_47048", opamp: "TI NE5532音频运放", amp: "4路功率输出 + 6路处理", ampType: "CLASS_AB_CHIP", lc: "日本ELNA金装音频滤波电容 (部分批次宣传)", io: "专车线束 / 蓝牙 / 电脑USB" }, { outEQ: "31段EQ", adv: "智能声学自动校准" }, "CS芯片配NE5532的经典走量架构。", "国内早年知名度极高的智能自动调音DSP代表。"),
+  m(...B_UMI, "AUTO456-NI / NT / 4.8NT / 8.12NT", "amp", "4~12路 AUTO NT升级序列", "none", "公开商品及软件资料", { amp: "4~12路输出", io: "专车线束 / 蓝牙" }, { outEQ: "31段EQ", adv: "NT系列自动调音软件平台" }, "缺乏内部主板拆机图，不做硬件定论。", "核心芯片未公开。"),
+  m(...B_UMI, "408 (DSP408)", "pure", "4进8出 专业纯音频处理器", "none", "优美声公开商品参数", { io: "高/低电平输入 + aptX蓝牙模块支持 + 8 RCA出" }, { outEQ: "31段EQ", adv: "纯前级无功放架构" }, "主打外接独立纯功放的8路前级产品。", "暂无核心DSP及DAC公开资料。"),
+  m(...B_UMI, "DA480 / DA480 Pro", "amp", "4×100W标称(实测~82W) 纯D类DSP功放", "partial", "360汽车网实测拆解", { amp: "纯D类升压功放 (实测约4×82W@4Ω)", ampType: "CLASS_D_BOOST", pcb: "高密度贴片 + 大面积铝散热块", power: "带DC-DC开关升压电路", lc: "大尺寸铁氧体输出电感与日系滤波电解", io: "高电平 / 蓝牙 / RCA出" }, { outEQ: "31段EQ", adv: "真正的大功率直推" }, "实测证实具备真实升压大功率，非普通20W芯片机。", "4路强推力实用机型，但主控和DAC型号仍未公开。"),
+  m(...B_UMI, "DA4100", "amp", "4×100W 专业级大功率DSP功放", "partial", "优美声官方技术图解", { amp: "4路大功率放大", ampType: "CLASS_D_BOOST", opamp: "TI NE5532音频运放", power: "纳米晶无氧铜环牛升压电源", lc: "日本ELNA金装音频滤波电容 (官方图解明确)", io: "高电平 / 蓝牙 / RCA出" }, { outEQ: "31段EQ", adv: "高功率前两分频直推" }, "外围电源环牛与运放电容公开了部分品牌用料，但DSP和DAC主控仍未公开。", "定位高于DA480的4路大功率机型。"),
+  m(...B_UMI, "DA880 / U6.8 / U6.8 PRO", "amp", "6路 ~ 8路 大功率DSP功放", "none", "优美声产品目录", { amp: "6~8路功率输出", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "主流主动分频" }, "暂无芯片丝印公开。", "核心芯片未公开。"),
+  m(...B_UMI, "U1616 Pro", "amp", "8进16出 旗舰大功率DSP功放 (峰值2000W)", "partial", "品牌公开技术资料及媒体报道", { dsp: "300MHz DSP芯片 (宣传提及CS系，未公布尾号)", dspType: "CS_47048", amp: "16通道功率输出", ampType: "CLASS_D_BOOST", power: "无氧铜纳米晶环牛变压器供电", lc: "日本ELNA音频滤波电容 (官方宣传)", io: "8高电平 / 16声道出 / 自动调音麦" }, { outEQ: "31段EQ", adv: "16路智能自动调音" }, "外围电源电容与环牛用料有宣传背书，核心IC尾号未披露。", "优美声多通道高配旗舰。"),
+  m(...B_UMI, "SMART DSP 470 II / 6.4", "amp", "4路 / 6路 智能自动调音DSP功放", "partial", "优美声宣传资料", { dsp: "美国凌云逻辑CS芯片 (470 II提及)", dspType: "CS_47048", amp: "4~6路放大", ampType: "CLASS_AB_CHIP", io: "专车线束 / 调音麦" }, { outEQ: "31段EQ", adv: "入门自动调音" }, "经典CS单芯片智能方案。", "入门普及型自动调音机。"),
+
+  m(...B_GH, "G5", "pure", "10路+ 旗舰纯音源DSP", "partial", "歌航官方配置单", { dsp: "三核浮点DSP (192kHz, 未公开IC尾号)", dspType: "ADI_1466_1467", codec: "2 × ESS ES9038PRO (顶级8ch DAC)", codecType: "ESS_SABRE", power: "三路独立电源供电 (内置3颗飞秒晶振)", io: "DSD硬解 / OTG / 光纤 / 同轴 / 蓝牙" }, { sr: "192kHz", outEQ: "31段EQ", adv: "三核+双9038PRO+0.0005ms延时", src: "机身内置DSD数播 + OTG + 光纤/同轴", ctrl: "选配彩屏独立面板控制器" }, "整合桌面级解码与DSD转盘的顶级国产前级。", "DAC硬件规格极度豪华，DSP芯片具体尾号未披露。"),
+  m(...B_GH, "G3 SE II", "pure", "10路 纯音源无损DSP", "partial", "歌航官方规格", { codec: "ESS ES9028PRO (32-bit DAC)", codecType: "ESS_SABRE", io: "U盘DSD / OTG / 光纤 / 10 RCA出" }, { sr: "192kHz", outEQ: "31段EQ", adv: "内置无损云主机", src: "内置DSD + OTG + 光纤" }, "从初代5片AK4497改用单颗8通道ES9028PRO。", "解码规格清晰的高端纯音源主机。"),
+  m(...B_GH, "G2 Pro", "pure", "10~12路 纯音源DSP", "partial", "歌航官方资料", { codec: "6 × ESS ES9038Q2M (双声道独立一片)", codecType: "ESS_SABRE", opamp: "TI OPA2604发烧运放", io: "U盘DSD / OTG / 光纤 / 同轴" }, { sr: "192kHz", outEQ: "31段EQ", adv: "每两声道独享9038Q2M", src: "内置DSD + OTG + 光纤" }, "发烧级DAC与运放独立分配设计。", "模拟输出味与解析力兼顾的纯前级。"),
+  m(...B_GH, "G1", "pure", "8~10路 入门旗舰纯音源DSP", "partial", "歌航官方资料", { codec: "2 × AKM AK4493", codecType: "AKM_DISCRETE", opamp: "TI OPA2604运放", power: "独立隔离稳压 (内置双飞秒晶振)", io: "U盘DSD / OTG / 光纤 / 同轴" }, { outEQ: "31段EQ", adv: "AKM甜美润泽取向", src: "内置DSD + OTG + 光纤" }, "AK4493配OPA2604与双飞秒时钟。", "性价比不错的纯音无损数播DSP。"),
+  m(...B_GH, "GD10 / AE280", "amp", "10路纯DSP(GD10) / 宝马以太网24路(AE280)", "none", "歌航官方资料", { io: "车载以太网(AE280) / OTG / U盘 / 光纤" }, { outEQ: "31段EQ", adv: "宝马G系以太网直连(AE280)" }, "暂无公开拆机芯片BOM。", "核心芯片未公开。"),
+  m(...B_GH, "R336 / R316 / R216A / R212 / R68", "amp", "8路 ~ 36路 R系列天空全景声DSP功放", "partial", "歌航官方及360汽车网测评(R316)", { dsp: "ARM Cortex-A72四核(R316提及) / 其余未公开", codec: "独立双DAC(R316提及) / 其余未公开", amp: "8~36路放大", ampType: "CLASS_D_BOOST", io: "U盘 / OTG / 光纤 / 蓝牙" }, { sr: "192kHz(R316标称)", outEQ: "31段EQ", adv: "全景声矩阵 + 自带无损数播", src: "内置数播 + OTG + 光纤", ctrl: "适配歌航OLED线控屏" }, "R系列核心特色是内置数播与全景声大通道。", "缺主板芯片完整丝印核实，暂不打分。"),
+  m(...B_GH, "AB218 / AB212 / AB210", "amp", "10~20路 新能源A2B专用DSP功放", "none", "歌航官方新能源资料", { amp: "10~20路大功率", ampType: "CLASS_D_BOOST", io: "原生A2B数字总线 / OTG / U盘" }, { outEQ: "31段EQ", adv: "保留新能源主动降噪及提示音" }, "解决理想/蔚来等复杂原车A2B系统痛点，暂无拆机图。", "核心芯片未公开。"),
+
+  m(...B_FL, "DSP-F10PRO / DSP-MI10", "amp", "10路DSP + AB类功放", "verified", "360汽车网2026实测拆解", { dsp: "AKM车规级高阶DSP", dspType: "AKM_7738", codec: "AKM独立高阶ADC与DAC (SNR 101dB)", codecType: "AKM_DISCRETE", amp: "TDA7850 AB类IC + 独立升压电源", ampType: "CLASS_AB_BOOST", opamp: "TI NE5532音频运放", lc: "大电感与定制音频滤波电解", io: "高电平 / RCA / OTG / LDAC" }, { outEQ: "31段EQ", adv: "OTG源码与LDAC无损直连", src: "OTG + LDAC蓝牙" }, "明确采用AKM独立转换配NE5532与升压AB类。", "用料透明务实的国产中端主力。"),
+  m(...B_FL, "DSP-F12PRO", "amp", "12路高阶AB类DSP功放", "verified", "360汽车网2026拆解 & 官网", { dsp: "AKM高阶DSP芯片", dspType: "AKM_7738", codec: "AKM独立ADC与DAC (SNR 105dB)", codecType: "AKM_DISCRETE", amp: "大功率AB类放大", ampType: "CLASS_AB_BOOST", opamp: "TI NE5532音频运放", power: "独立电源变压器", lc: "德国红袍WIMA薄膜电容 + 高品质滤波电感", io: "OTG / LDAC / 光纤" }, { ap: "有 (明确支持12路All-Pass全通滤波)", outEQ: "31段EQ", adv: "12路全通滤波+WIMA电容", src: "OTG + LDAC + 光纤" }, "国产中端少数把WIMA与全通滤波明确落地的型号。", "兼顾模拟暖声听感与相位调校实力。"),
+  m(...B_FL, "DSP-X12", "amp", "12路 1180W大功率DSP功放", "verified", "360汽车网2025拆机评测", { dsp: "双核 ADI 高阶DSP芯片 (拆解确认双ADI)", dspType: "ADI_1452_1451", codec: "AKM独立高阶ADC与DAC", codecType: "AKM_DISCRETE", amp: "12通道混合大功率输出 (峰值1180W级)", ampType: "CLASS_D_BOOST", opamp: "JRC5532运放", lc: "德国红袍WIMA薄膜电容 + 大功率电感与滤波电解", io: "12路高电平 / 光纤 / OTG / 蓝牙" }, { outEQ: "31段EQ", adv: "双ADI+AKM+WIMA高阶组合", src: "OTG + 光纤 + 蓝牙" }, "罕见将双ADI DSP与AKM独立编解码及WIMA电容结合的国产12路强机。", "兼顾ADI精准算力与AKM细腻度，用料非常扎实。"),
+  m(...B_FL, "A2B-X18", "amp", "18路新能源A2B旗舰DSP功放", "verified", "360汽车网2026拆解", { dsp: "双AKM高阶DSP芯片", dspType: "AKM_7738", codec: "AKM独立ADC与DAC", codecType: "AKM_DISCRETE", amp: "18路多声道放大", ampType: "CLASS_D_BOOST", opamp: "TI NE5532音频运放", lc: "德国红袍WIMA薄膜电容 + 多路屏蔽滤波电感", io: "原生A2B总线 / OTG / LDAC" }, { outEQ: "31段EQ", adv: "18路新能源无损直通", src: "OTG + LDAC" }, "双AKM+WIMA电容配置经媒体拆机实证。", "芬朗新能源线顶级大路数方案。"),
+  m(...B_FL, "DSP12-HiFi", "pure", "12路 纯DSP前级", "verified", "芬朗官方规格", { dsp: "64位/192kHz高阶平台", dspType: "ADI_1466_1467", codec: "AKM AK5384(ADC) + TI PCM4104(DAC)", codecType: "TI_PCM_SEP", io: "高电平 / 数字输入 / 12 RCA出" }, { sr: "192kHz", outEQ: "31段EQ", adv: "Hi-Fi级分体前级" }, "AK5384+PCM4104经典发烧组合。", "用料透明的国产老牌纯前级。"),
+
+  m(...B_CF, "CF-T25MAX", "amp", "20进24出 + 20×90W AB类旗舰", "none", "交叉火力官方参数", { amp: "20通道90W AB类输出", ampType: "CLASS_AB_BOOST", io: "20高电平 / 24路输出 / OTG / 蓝牙" }, { outEQ: "31段EQ", adv: "24路超大通道AB类矩阵", src: "OTG + 蓝牙" }, "暂无开盖图片核实其DSP。", "超大路数AB类怪兽，待拆机补充。"),
+  m(...B_CF, "CF-T22-A2B / CF-T18-A2B", "amp", "22路 / 18路 新能源A2B大功率DSP功放", "verified", "360汽车网2025-2026实机拆解", { dsp: "双AKM高阶车规DSP芯片", dspType: "AKM_7738", codec: "AKM独立ADC与DAC", codecType: "AKM_DISCRETE", amp: "大功率多通道(T22单路60W+及180W低音)", ampType: "CLASS_D_BOOST", opamp: "JRC4850 + NE5532运放", pcb: "双层独立大板布局", power: "双大功率开关电源变压器", lc: "德国红袍WIMA薄膜电容 + ELNA音频电解 + 双大功率电感", io: "A2B总线 / 光纤 / OTG / 蓝牙" }, { outEQ: "31段EQ", adv: "A2B直通、保留主动降噪", src: "OTG + 光纤 + 蓝牙" }, "经媒体实拆验证的双AKM+JRC4850+WIMA+ELNA高配BOM。", "新能源多声道旗舰中用料透明且实测稳定的主力机型。"),
+  m(...B_CF, "CF-T12MAX II / M10 MAXII / M810 / A500-DSP / A800 / A600 / A8", "amp", "4路 ~ 12路 交叉火力其余主流型号", "partial", "交叉火力官方目录 (A8含96k双核参数)", { amp: "AB类升压(A500/M810/A8) / D类(T12)", ampType: "CLASS_AB_BOOST", io: "高电平 / 蓝牙" }, { outEQ: "31段EQ", adv: "各自通道实用化调音" }, "暂无主板完整丝印拆机图。", "核心芯片未公开。"),
+
+  // ================= 8. 阿尔派 / 先锋 / JVC =================
+  m(...B_ALP, "HDP-D90", "amp", "14路DSP + 12路功放 (Status旗舰)", "verified", "Alpine Status官方规格书", { dsp: "2 × ADI ADAU1467 (192kHz/32-bit)", dspType: "ADI_1466_1467", amp: "12路Hi-Res级D类", ampType: "CLASS_D_UHD", io: "12高电平 / 光纤 / 同轴 / USB" }, { sr: "192kHz", inEQ: "有", outEQ: "31段PEQ", adv: "F#1 Status同源192kHz全链路", src: "USB + 光纤/同轴" }, "阿尔派顶尖技术旗舰。", "双ADAU1467硬件硬核拉满。"),
+  m(...B_ALP, "PXE-0850X", "amp", "12路DSP + 8×25W内置放大", "verified", "Alpine官方技术规格 & Crutchfield实测", { dsp: "TI 32-bit 300MHz 浮点DSP (官方明确TI 32bit浮点)", dspType: "TI_C6720", codec: "TI 24-bit 高动态AD/DA (官方明确)", codecType: "TI_PCM_SEP", amp: "8×25W RMS@4Ω内置放大 + 12 RCA输出", ampType: "CLASS_AB_CHIP", power: "20A保险丝", io: "6高电平 / 2 RCA / 光纤 / 同轴 / 12 RCA出" }, { sr: "48kHz", inEQ: "有", inDel: "无", ap: "无 (0°/180°)", outEQ: "全通道31段PEQ", adv: "矩阵混音、兼容老款经典架构", src: "光纤 + 同轴 + 基础蓝牙", srcTier: 12, ctrl: "标配圆屏旋钮线控", ctrlTier: 9, mat: 8, prot: 7, ok: true }, "官方规格明确采用了TI 32位300MHz浮点DSP与TI 24位转换器。", "保有量极高的经典12路机型，推大门板建议用其12路RCA接外置功放。"),
+  m(...B_ALP, "PXE-R101-8EV", "amp", "10路DSP + 8×25W AB类功放", "verified", "360汽车网实机拆解评测", { dsp: "AKM 192kHz高性能DSP", dspType: "AKM_7738", codec: "专用ADC + PCM DAC", codecType: "PCM3168A", amp: "ST经典AB类功放IC (8×25W额定)", ampType: "CLASS_AB_CHIP", opamp: "日本JRC双运放", power: "独立升压电路" }, { sr: "192kHz标注", outEQ: "31段EQ", adv: "AKM+PCM+JRC+ST稳健中端架构" }, "少有公开拆机图证实了芯片构成的阿尔派中国区主力机型。", "实用主义AB类小功率一体机。"),
+  m(...B_ALP, "PXE-R600", "amp", "8路DSP + 6×25W内置放大", "verified", "国内外维修摩机实拍资料 (明确ADAU1450)", { dsp: "ADI ADAU1450 (拆机实拍确认)", dspType: "ADI_1452_1451", amp: "6路入门内置AB类放大", ampType: "CLASS_AB_CHIP", opamp: "JRC4580/5532级贴片运放" }, { sr: "48kHz", outEQ: "31段EQ", adv: "经典6路走量王" }, "早年热销爆款，核心为ADAU1450精简版SigmaDSP。", "性价比不错，推大功率喇叭建议外接独立功放。"),
+  m(...B_ALP, "PXE-R240-24EV / R162-16A2B / R161-16EV / R121-12A2B / R120-12EV", "amp", "12~24路 新能源与A2B适配系列", "none", "阿尔派中国官网 (未披露IC丝印)", { amp: "12~24路放大", ampType: "CLASS_D_BOOST", io: "A2B直连 / EV新能源线束" }, { outEQ: "31段EQ", adv: "新能源多协议兼容" }, "官网仅列功能与功率参数。", "核心芯片未公开。"),
+  m(...B_ALP, "PXE-X122-12 / X121-12EV / X120-8 / X100-8 / X09", "amp", "8~12路 X高端系列", "none", "阿尔派中国官网", { amp: "8~12路(X09无功放)" }, { outEQ: "31段EQ", adv: "X系列高端产品线" }, "暂无芯片丝印公开。", "核心芯片未公开。"),
+  m(...B_ALP, "PXE-R100-8 / R81-8 / R80-8 / R680 / M60-4 / R61-4 / 640E-EL / T200", "amp", "4~10路 R/M/EL走量系列", "none", "阿尔派中国官网", { amp: "4~8路(低端多为AB类IC)", ampType: "CLASS_AB_CHIP" }, { outEQ: "31段EQ", adv: "走量快装系列" }, "暂无官方芯片丝印公布。", "核心芯片未公开。"),
+
+  m(...B_PIO, "DEQ-501ACH-EC", "amp", "16路 AB+D混合大功率 (8×50W + 8×160W)", "verified", "媒体实机拆解报告", { amp: "ST TDA7850 (8×50W AB类推中高音) + 英飞凌 MA5332/CLD8424R (8×160W D类推低音)", ampType: "HYBRID_ABD", io: "A2B / 高电平 / 蓝牙" }, { outEQ: "31段EQ", adv: "AB推中高音 + D类推低音混搭" }, "罕见在16路新能源旗舰上采用ST TDA7850配英飞凌MA5332进行分频段混合放大。", "推力极强且兼顾AB类中高音润泽度的16路新能源主力。"),
+  m(...B_PIO, "DEQ-700ACH", "amp", "14/16路 大功率AB类DSP功放", "verified", "媒体实机拆解评测", { dsp: "ADI ADAU1452 (拆机确认)", dspType: "ADI_1452_1451", amp: "多通道AB类放大电路", ampType: "CLASS_AB_BOOST", opamp: "JRC4580运放", lc: "德国红袍WIMA薄膜电容" }, { sr: "48kHz", outEQ: "31段EQ", adv: "ADAU1452+AB类+WIMA" }, "实机拆解证实采用ADAU1452配AB类放大及WIMA电容。", "大路数偏AB类声底的诚意机型。"),
+  m(...B_PIO, "DEQ-600ACH", "amp", "14声道(12×60W升压) DSP功放", "verified", "先锋中国 & 360汽车网实机拆解", { dsp: "AKM高阶DSP主芯片 (拆机确认AKM)", dspType: "AKM_7738", amp: "12×60W升压大功率放大", ampType: "CLASS_D_BOOST", io: "12高电平 / 14路输出 / 纯铜镀金电源端子" }, { outEQ: "31段EQ", adv: "兼顾大推力与新能源适配" }, "拆机明确主控为AKM芯片并采用纯铜镀金端子。", "均衡稳定的14声道升压机型。"),
+  m(...B_PIO, "DEQ-200ACH / 200ACH-EC", "amp", "8路DSP + 4×25W AB类", "verified", "国内深度拆机实拍报告", { dsp: "ADI ADAU1450 (拆机确认)", dspType: "ADI_1452_1451", codec: "TI PCM1840 (ADC) + TI PCM1690 (DAC)", codecType: "TI_PCM_SEP", amp: "ST TDA7851L (4×25W AB类)", ampType: "CLASS_AB_CHIP", opamp: "TI MC33078低噪运放", power: "15A保险丝", lc: "日本黑金刚(Chemi-Con)电解 + 德国红袍WIMA薄膜电容" }, { sr: "48kHz", outEQ: "31段EQ", adv: "全套名牌分立器件用料" }, "虽然功率只是25W×4，但解码和模拟外围用上了PCM1840+PCM1690+MC33078+黑金刚+WIMA。", "用料考究的入门级小功率高音质代表。"),
+  m(...B_PIO, "DEQ-50ACH-EC", "amp", "6×50W AB+D混合入门DSP功放", "verified", "国内媒体拆机实拍评测", { dsp: "AKM AK7735 双核DSP (拆机确认)", dspType: "AKM_7738", codec: "AK7735内置 + Cirrus Logic CS4344 DAC", codecType: "CS_DISCRETE", amp: "ST MOSFET四桥(推中高音) + TI TPA3116 D类(推低音/后门)", ampType: "HYBRID_ABD", opamp: "TI NE5532音频运放" }, { sr: "48kHz", outEQ: "31段EQ", adv: "AK7735+NE5532+混搭放大" }, "入门价位内把AK7735+CS4344+NE5532+TPA3116混合架构做得非常规整。", "超高性价比入门快改爆款。"),
+  m(...B_PIO, "DEQ-P01 / 500ACH / 400ACH-EC / 280ACH-EC / 100ACH-EC / 80ACH-EC / 060ACH-EC", "amp", "其余系列(纯前级P01 & 6~12路ACH)", "none", "先锋中国官网", { amp: "6~12路放大(P01无功放)" }, { outEQ: "31段EQ", adv: "各价位新能源与传统适配" }, "暂无主板芯片丝印公开。", "核心芯片未公开。"),
+
+  m(...B_JVC, "KS-EP3200HP / EP2400HP / EP2200HP / EP1800 / EP1200HP / EP800 / EP600", "amp", "4路 ~ 16路 EP大功率DSP功放系列", "none", "JVC中国公开资料 (未披露芯片丝印)", { amp: "4~16路功率输出", ampType: "CLASS_D_BOOST", io: "A2B兼容(EP3200HP) / 高电平 / 光纤 / 蓝牙" }, { outEQ: "31段EQ", adv: "EP主流系列" }, "业内多认为JVC中国区大路数DSP功放与华南头部ODM大厂存在代工渊源，暂无官方确认。", "核心芯片未公开。"),
+  m(...B_JVC, "KS-AX1220P / AX1012HP / AX810P / DR480P / DR420P", "amp", "4路 ~ 12路 AX大环牛与DR入门系列", "none", "JVC中国官网目录", { amp: "4~12路功放", power: "AX1220P配备大环形电源变压器" }, { outEQ: "31段EQ", adv: "大环牛及常规升级" }, "暂无主板芯片丝印公布。", "核心芯片未公开。"),
+
+  // ================= 9. 其余全部独立品牌 =================
+  m(...B_ISO, "MUSICbook R12", "amp", "12路 音乐书高端DSP功放", "verified", "艾索特中国官网公开规格", { dsp: "TI DSP6726 (32位浮点 300MHz)", dspType: "TI_C6720", codec: "TI PCM3168 (24-bit 96kHz)", codecType: "PCM3168A", amp: "12路功放输出", ampType: "CLASS_D_BOOST", io: "高电平 / 蓝牙 / 光纤" }, { sr: "96kHz支持", outEQ: "31段PEQ", adv: "双TI发烧浮点架构" }, "官网直接标明了TI DSP6726+TI PCM3168芯片组合。", "艾索特体系内硬件最透明、规格扎实的旗舰型号之一。"),
+  m(...B_ISO, "MUSICbook HQ8", "amp", "8路 音乐书高音质DSP功放", "verified", "艾索特中国官网公开规格", { dsp: "ADI ADAU1452 (294.912MHz 官网明确)", dspType: "ADI_1452_1451", amp: "8路功放输出", ampType: "CLASS_D_BOOST" }, { outEQ: "31段PEQ", adv: "ADAU1452标准高速处理" }, "官方明确采用ADAU1452。", "中高端8路明确采用ADI方案的可靠型号。"),
+  m(...B_ISO, "MUSICbook H8 / R6 / Q6 / ICE Power / AH / AR全系", "amp", "4路 ~ 16路 艾索特其余型号", "partial", "360汽车网及官网(H8提及CS片上系统)", { dsp: "Cirrus Logic CS片上系统(H8) / 其余未公开", dspType: "CS_47048", amp: "4~16路放大", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "小体积及冰力多通道系列" }, "除R12与HQ8外，其余多数型号缺少芯片丝印披露。", "核心芯片多未公开。"),
+
+  m(...B_SIN, "BO32 PRO / EV16A2B / DA12 / BO12 / BO10 / BO8 / BO6 / ES6 / Pro10.6", "amp", "4路 ~ 32路 诗芬尼全系", "partial", "品牌公开规格 (仅早期BO6提及CS芯片)", { dsp: "Cirrus Logic CS(早年BO6提及) / 其余型号没有公开信息", dspType: "CS_47048", amp: "4~32路输出", io: "EV系列支持A2B总线" }, { outEQ: "31段EQ", adv: "极高装机覆盖与A2B适配" }, "由于公开芯片拆解资料稀缺，本库严格保留空白，建议按实际推力与试听底噪评估。", "核心芯片未公开。"),
+  m(...B_REB, "DSP-812 / DSP-A10 / A8 / A6II / 408Q / 406Q / RPX-B680", "amp", "6路 ~ 12路 雷贝琴全系", "none", "雷贝琴官网 (均未披露主板IC丝印)", { amp: "6~12路功率放大" }, { outEQ: "31段EQ", adv: "标准实用调音" }, "暂无公开拆机记录。", "核心芯片未公开。"),
+  m(...B_GA,  "DSP-6008", "amp", "6×50W(峰值100W) DSP功放", "verified", "品牌官方公开芯片说明 (明确ADI与JRC4560)", { dsp: "美国ADI进口DSP芯片 (官方标注ADI，未印具体尾号)", dspType: "ADI_1452_1451", opamp: "日本JRC4560音频运放 (官方明确标注)", amp: "6×50W输出", ampType: "CLASS_D_BOOST", io: "高电平 / 蓝牙" }, { outEQ: "31段EQ", adv: "6路主动分频" }, "黄金声学宣传中直接写明了ADI DSP与日本JRC4560运放的型号。", "芯片阵营明确为ADI。"),
+  m(...B_GA,  "JU1216 / JU1210 PRO / C12 / C8 / MA6070 / A8 / 8012 / 4006 / VE46pro", "amp", "6路 ~ 12路 黄金声学其余型号", "none", "品牌公开资料 (均未披露芯片丝印)", { amp: "6~12路放大(VE46pro纯前级)", io: "JU1216支持A2B独立解码" }, { outEQ: "31段EQ", adv: "多声道及A2B适配" }, "暂无主板芯片拆机核实。", "核心芯片未公开。"),
+
+  m(...B_JL, "VX800/8i / VX600/6i / VX1000/5i / VX700/5i / VX400/4i / VX600/2i", "amp", "2~8路 NexD2高速D类 + VXi DSP", "verified", "hifitest.de拆机 & JL官网VXi白皮书", { dsp: "AKM三核高速DSP (AK7738家族)", dspType: "AKM_7738", codec: "AKM独立多颗ADC/DAC", codecType: "AKM_DISCRETE", amp: "NexD2第二代高速开关D类", ampType: "CLASS_D_UHD", io: "高电平 / 光纤 / 同轴 / JLid" }, { sr: "48kHz", inEQ: "有", inDel: "没有公开核实", ap: "有", outEQ: "10段全参数PEQ", adv: "JL TüN精密软件、极低底噪", src: "光纤/同轴 + 选配蓝牙", ctrl: "选配 DRC-205等控制器" }, "VXi全系共享AKM三核+外挂独立AKM转换器+NexD2架构。", "美式工艺典范，失真极低、推力扎实。"),
+  m(...B_JL, "TwK 88 / TwK-D8", "pure", "8进8出 纯DSP处理器", "partial", "JL官网", { io: "TwK 88模拟+光纤; TwK-D8纯光纤/同轴进" }, { outEQ: "10段PEQ", adv: "TüN调音控制" }, "早期纯前级。", "核心芯片未公开详细尾号。"),
+
+  m(...B_GZ, "GZDSP 6-10SQ", "pure", "6进10出 SQ级纯DSP", "verified", "hifitest.de & EISA官方评语", { dsp: "ADI ADAU1452", dspType: "ADI_1452_1451", opamp: "TI OPA1678音频运放", io: "6高电平 / 光纤 / 同轴 / 10 RCA出" }, { outEQ: "31段PEQ", adv: "SQ音质导向" }, "ADAU1452配OPA1678。", "德系高性价比10路纯DSP。"),
+  m(...B_GZ, "GZDSP 6-8X PRO / 4-8XII / 4.80AMP", "amp", "6进8出 / 4进8出 / 4×80W系列", "verified", "Ground Zero官网规格 (6-8X PRO明确CS 32bit)", { dsp: "32-bit Cirrus Logic DSP (6-8X PRO明确)", dspType: "CS_47048", codec: "Cirrus Logic集成转换", codecType: "INTEGRATED", amp: "4.80AMP含4×80W D类", ampType: "CLASS_D_BOOST" }, { sr: "48kHz", outEQ: "10~31段EQ", adv: "实用高性价比" }, "6-8X PRO明确Cirrus Logic平台。", "入门实用级系列。"),
+
+  m(...B_ZAP, "HDSP-Z16 V", "pure", "16路 超旗舰纯DSP", "verified", "Zapco官网技术白皮书", { dsp: "双核456MHz + 456MHz (912MHz算力)", dspType: "ADI_1466_1467", codec: "AKM 32-bit / 768kHz级别DAC", codecType: "AKM_DISCRETE", io: "16路输出 / 光纤 / 同轴 / HD无线播放器选配" }, { sr: "192kHz", inEQ: "有", inDel: "有", ap: "有", outEQ: "全通道PEQ", adv: "912MHz双核极高运算余量", src: "光纤/同轴 + HD播放器", srcTier: 18, ctrl: "选配彩屏控制器", ctrlTier: 12, mat: 10, prot: 9, ok: true }, "Zapco顶级发烧纯数字前级旗舰。", "用料和运算规格完全属于Hi-End第一梯队。"),
+  m(...B_ZAP, "ADSP-Z8 IV-8", "amp", "8进8出 DSP功放", "verified", "hifitest.de 拆机评测", { dsp: "Cirrus Logic CS47048 (150MHz/32-bit)", dspType: "CS_47048", codec: "独立CS5368 ADC(114dB) + CS47048内置DAC(108dB)", codecType: "CS_DISCRETE", amp: "8通道功率级", ampType: "CLASS_D_BOOST" }, { sr: "48kHz", outEQ: "31段EQ", adv: "外挂高动态CS5368提升输入信噪比" }, "传统平台通过外挂ADC提升输入动态。", "中规中矩的老派美系一体机。"),
+
+  m(...B_ESX, "VE1300.11SP / QL812SP / D68SP", "amp", "11路功放 / 12路纯DSP / 8路纯DSP", "verified", "hifitest.de 2023拆机 & 官网", { dsp: "2 × ADI ADAU1452 (VE/QL) / ADI 294MHz (D68SP)", dspType: "ADI_1452_1451", codec: "AKM AK5558 + 2×AK4458 (32-bit)", codecType: "AKM_DISCRETE", amp: "11路D类(VE) / 纯DSP(QL/D68)", ampType: "CLASS_D_BOOST", pcb: "三层分区结构配独立顶层DSP板" }, { sr: "96kHz", inEQ: "有", ap: "有", outEQ: "31段PEQ", adv: "双1452+AKM旗舰组直下一体机" }, "堆料极其惊艳的德系黑马。", "双1452+独立AKM 32位豪华配置。"),
+  m(...B_ARC, "Blackbird / PS8-Pro / PS8-50", "amp", "8×100W@4Ω/180W@2Ω(Blackbird) / 8路(PS8)", "verified", "hifitest.de 2023拆机", { dsp: "ADI ADAU1452 (独立子卡)", dspType: "ADI_1452_1451", codec: "AKM独立转换器芯片", codecType: "AKM_DISCRETE", amp: "8路高功率D类IC (实测1080W)", ampType: "CLASS_D_BOOST", power: "8路支持32V RMS" }, { outEQ: "31段PEQ", adv: "Maestro CAN总线支持" }, "强悍美式大功率配1452+AKM。", "单路2Ω 180W小尺寸猛兽。"),
+  m(...B_RES, "M-DSP / T-DSP mk2 / X8-DSP", "pure", "16路 / 8路纯DSP · 8路一体(X8)", "verified", "360汽车网 & Resolut官方", { dsp: "2 × ADI ADAU1467 (192kHz/64-bit)", dspType: "ADI_1466_1467", codec: "2 × ESS ES9038PRO (132dB) / ES9840Q", codecType: "ESS_SABRE", pcb: "双层独立板卡物理隔离" }, { sr: "192kHz", ap: "有", outEQ: "20段PEQ", adv: "全程192kHz无降频" }, "双1467+双9038PRO极致指标怪物。", "极端Hi-End玩家神器。"),
+  m(...B_AS,  "X-100.5 MDSP-BTA / R-110.4 DSP-BT", "amp", "5路 / 4路 DSP功放", "verified", "hifitest.de 2026拆机", { dsp: "ADI ADAU1452 (X-100.5) / Espressif主控+DSP (R-110.4)", dspType: "ADI_1452_1451", codec: "Burr-Brown PCM3168", codecType: "PCM3168A", amp: "4~5路放大", ampType: "CLASS_D_BOOST" }, { sr: "48kHz", outEQ: "31段EQ", adv: "App控制" }, "标准德系PCM3168配置。", "实用主机。"),
+  m(...B_HTZ, "H8 DSP", "pure", "4进8出 入门纯DSP", "verified", "hifitest.de 拆机", { dsp: "Cirrus Logic CS47048 (147MHz)", dspType: "CS_47048", codec: "CS47048片内集成", codecType: "INTEGRATED", power: "铁壳屏蔽 + 6硬件Gain旋钮" }, { sr: "48kHz", inEQ: "有", inDel: "无", ap: "无", outEQ: "31段GEQ", adv: "皮实可靠入门机", src: "光纤 + 模拟", srcTier: 12, ctrl: "选配DRC线控", ctrlTier: 9, mat: 5, prot: 7, ok: true }, "标准CS47048入门纯DSP。", "做工严谨，适合入门分体系统。"),
+
+  m(...B_MC,  "DSP-8", "amp", "4进8出 入门DSP", "verified", "行业拆解记录", { dsp: "ADI ADAU1701", dspType: "ADI_1701", codec: "ADAU1701内置", codecType: "INTEGRATED" }, { sr: "48kHz", outEQ: "基础EQ", adv: "早年普及款" }, "早年ADAU1701入门代表。", "适合极低要求基础调音。"),
+  m(...B_MC,  "DSP-1616S1", "amp", "16进16出 DSP功放", "none", "品牌公开资料", { amp: "16路输出", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "16路旗舰" }, "暂无公开芯片丝印。", "核心芯片未公开。"),
+  m(...B_SHM, "DSP-S8 PRO黄金版 / P8 / S12 PRO", "amp", "8路 / 12路 发烧运放DSP功放", "partial", "品牌公开宣传(S8 PRO公开OPA2107)", { opamp: "Burr-Brown OPA2107双运放 (S8 PRO)", amp: "多路AB/D类", ampType: "CLASS_AB_BOOST" }, { outEQ: "31段EQ", adv: "发烧模拟味调校" }, "在运放上选用OPA2107，但DSP与DAC型号未公开。", "突出模拟听感取向。"),
+  m(...B_BKL, "D10", "amp", "4×50W AB类入门DSP功放", "verified", "品牌产品资料", { dsp: "ADI ADAU1701", dspType: "ADI_1701", amp: "4×50W AB类", ampType: "CLASS_AB_CHIP" }, { sr: "48kHz", outEQ: "多段EQ", adv: "入门普及" }, "明确采用1701芯片的4路入门机。", "适合原车轻度替换。"),
+  m(...B_BKL, "P4 / P8 / P12", "amp", "4路 / 8路 / 12×100W Ultra D类", "none", "品牌公开资料", { amp: "Ultra D类大功率放大", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "高标称功率" }, "暂无公开芯片丝印。", "核心芯片未公开。"),
+  m(...B_FRD, "FP-8 V5 / FP-10 V5 / FP-12AD / FP-16 Ultra", "amp", "8路 ~ 16路 DSP功放", "partial", "品牌公开资料(FP-8 V5)", { dsp: "日本AKM高性能DSP (FP-8 V5提及)", dspType: "AKM_7738", amp: "TI数字功放IC", ampType: "CLASS_D_BOOST", io: "U盘 / OTG / 蓝牙" }, { outEQ: "31段EQ", adv: "AKM+TI高性价比组合" }, "大概率为AK7738配TI TPA/TAS系列D类。", "方案方向明确但缺具体丝印图。"),
+
+  // ================= 10. 8音度 / 惠威 / 漫步者 / 卡舒曼 =================
+  m(...B_8YN, "X1S / X2S / X3S", "amp", "4×60W~80W 电商走量专车DSP功放", "none", "公开电商参数", { amp: "4路功率输出 (X2S标称4×80W峰值)", ampType: "CLASS_AB_CHIP", io: "专车线束 / 蓝牙" }, { outEQ: "10~31段EQ", adv: "极简无损对插" }, "高度符合华南通用入门公版生态。", "缺乏芯片透明度，适合低预算基础改善原车声场。"),
+  m(...B_8YN, "Y1S / Y2S / Y4S (Y4 PRO)", "amp", "4×68W级 专车无损DSP功放", "none", "公开电商参数", { amp: "4路功放输出 (Y2S标称4×68W)", ampType: "CLASS_AB_CHIP", io: "专车线束 / 蓝牙" }, { outEQ: "31段EQ", adv: "电商主力系列" }, "暂无内部芯片实拍图。", "核心芯片未公开。"),
+  m(...B_8YN, "H680 / H680S / H812 / H812S", "amp", "6路 ~ 12路 双核系列DSP功放", "none", "公开商品参数", { dsp: "宣传双核DSP (未公开具体IC型号)", amp: "6~12路输出" }, { outEQ: "31段EQ", adv: "8音度高通道走量款" }, "暂无拆机丝印确认。", "核心芯片未公开。"),
+
+  m(...B_HIV, "PXA-800 / PXA-800Pro", "amp", "8×150W@4Ω D类数字DSP功放", "none", "惠威官网及产品说明书", { amp: "8×150W D类数字放大 (THD≤0.05%, SNR≥95dB)", ampType: "CLASS_D_BOOST", io: "光纤 / 同轴 / 蓝牙 / 8高电平" }, { outEQ: "31段PEQ", adv: "10Hz-45kHz宽频响D类" }, "电声大厂高功率8路数字功放代表，但未公布主控芯片。", "实标大功率与宽频响指标出色，缺内部IC公开图。"),
+  m(...B_HIV, "PXA-600 / PXA-430 / PXA-410", "amp", "4路 / 5路(4+1) / 6路 数字DSP功放", "none", "惠威官网目录", { amp: "4~6路D类数字放大", ampType: "CLASS_D_BOOST", io: "高电平 / 蓝牙 / 数字输入" }, { outEQ: "31段EQ", adv: "惠威数字功放系列" }, "暂无公开芯片丝印。", "核心芯片未公开。"),
+  m(...B_HIV, "PX-608 / PX-406", "amp", "6进8出 / 4进6出 专车DSP功放", "none", "惠威官方历史资料", { amp: "4~6路功率级" }, { outEQ: "31段EQ", adv: "早年专车快装" }, "暂无公开芯片丝印。", "核心芯片未公开。"),
+
+  m(...B_EDI, "DA500", "amp", "6路输出 D类DSP功放", "none", "漫步者官网及公开参数", { amp: "D类功率放大 (整机THD 0.01%标注)", ampType: "CLASS_D_BOOST", io: "专车线束 / 蓝牙" }, { outEQ: "31段EQ", adv: "大厂出品低失真快改" }, "暂无拆机芯片照片公开。", "核心芯片未公开。"),
+  m(...B_EDI, "DA460 / DA480 / DSP-460-PRO / 480-PRO / DSP810", "amp", "4路 ~ 10路 漫步者车载DSP系列", "none", "漫步者产品目录", { amp: "多路D类放大", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "普及及专业多通道线" }, "暂无拆机芯片照片公开。", "核心芯片未公开。"),
+
+  m(...B_CAS, "CROWN324", "amp", "24进24出 (24×80W) 旗舰DSP功放", "none", "公开渠道参数", { amp: "24×80W输出", ampType: "CLASS_D_BOOST", io: "24路高电平 / 光纤 / 同轴 / 蓝牙5.0" }, { outEQ: "31段EQ", adv: "24通道超大型系统直驱" }, "暂无权威拆机芯片实图。", "核心芯片未公开。"),
+  m(...B_CAS, "316 (16路母带解码DSP)", "amp", "16路 大功率DSP功放", "none", "公开产品参数", { amp: "16路功率输出", ampType: "CLASS_D_BOOST", io: "支持母带硬解码 / 光纤 / 蓝牙" }, { outEQ: "31段EQ", adv: "16路多声道" }, "暂无拆机芯片丝印公开。", "核心芯片未公开。"),
+  m(...B_JBL, "DSP4086", "amp", "8×40W@4Ω + 8路DSP", "none", "JBL官方说明书", { amp: "8×40W D类", ampType: "CLASS_D_BOOST" }, { outEQ: "31段EQ", adv: "品牌实用入门8路" }, "芯片未公开。", "胜在品牌背书与实用8×40W推力。")
+];
+
+// ==================== 3. 70分调校+保护 + 30分外接音源+操控 渲染引擎 ====================
+let currentModelId = "";
+
+function init() {
+  const brands = [...new Set(RAW_MODELS.map(x => x.brand))];
+  const verifiedCnt = RAW_MODELS.filter(x => x.status === 'verified').length;
+  document.getElementById('stats-pill').textContent =
+    `已收录品牌: ${brands.length} | 独立型号条目: ${RAW_MODELS.length} | 已核实核心IC: ${verifiedCnt}`;
+
+  buildCatalog();
+  populateBrands();
+  populateCompare();
+
+  document.getElementById('brandSelect').value = "MUSWAY (乐与路)";
+  onBrandChange();
+  const defaultOpt = RAW_MODELS.find(x => x.model === "M6v4-512K");
+  if (defaultOpt) document.getElementById('modelSelect').value = defaultOpt.id;
+  renderModel();
+  renderCompare();
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tabId).classList.add('active');
+}
+
+function populateBrands() {
+  const bSel = document.getElementById('brandSelect');
+  const brands = [...new Set(RAW_MODELS.map(x => x.brand))];
+  bSel.innerHTML = '';
+  brands.forEach(b => bSel.add(new Option(b, b)));
+}
+
+function onBrandChange() {
+  const brand = document.getElementById('brandSelect').value;
+  const models = RAW_MODELS.filter(x => x.brand === brand);
+  const mSel = document.getElementById('modelSelect');
+  mSel.innerHTML = '';
+  models.forEach(x => mSel.add(new Option(x.model, x.id)));
+  renderModel();
+}
+
+function jumpToModel(id) {
+  const target = RAW_MODELS.find(x => x.id === id);
+  if (target) {
+    document.getElementById('brandSelect').value = target.brand;
+    onBrandChange();
+    document.getElementById('modelSelect').value = target.id;
+    renderModel();
+    switchTab('analyzer', document.querySelectorAll('.tab-btn')[0]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function getBadgeHTML(status) {
+  if (status === 'verified') return '<span class="badge b-verified">[已核实核心硬件]</span>';
+  if (status === 'partial') return '<span class="badge b-partial">[部分用料已公开]</span>';
+  return '<span class="badge b-none">[核心芯片未公开]</span>';
+}
+
+function calculateSoftwareScore(sw) {
+  if (!sw.scoreable) return null;
+
+  let srScore = 6;
+  if (sw.sampleRate.includes('192')) srScore = 10;
+  else if (sw.sampleRate.includes('96')) srScore = 8;
+  else if (sw.sampleRate.includes('48') && (sw.advFeature.includes('CS47048') || sw.outputEQ.includes('GEQ'))) srScore = 4;
+
+  const outEqScore = (sw.outputEQ.includes('31段PEQ') || sw.outputEQ.includes('独立PEQ') || sw.outputEQ.includes('全通道PEQ')) ? 15 : 9;
+  const apScore = sw.allPass.startsWith('有') ? 10 : 2;
+  const hasHighAdv = /FIR|导入REW|REW|TuneEQ|De-Phase|三核|DLC|空间音频/.test(sw.advFeature);
+  const advScore = hasHighAdv ? 5 : 0;
+
+  const inEqScore = sw.inputEQ.startsWith('有') ? 5 : 0;
+  const inDelScore = sw.inputDelay.startsWith('有') ? 5 : 0;
+  const matScore = sw.matrixLevel || 8;
+  const protScore = sw.protectLevel || 8;
+
+  const tune70 = srScore + outEqScore + apScore + advScore + inEqScore + inDelScore + matScore + protScore;
+  const srcScore = sw.srcTier || 6;
+  const ctrlScore = sw.ctrlTier || 4;
+  const ext30 = srcScore + ctrlScore;
+  const total = tune70 + ext30;
+
+  return {
+    total,
+    tune70,
+    ext30,
+    formula: `【70分调校与保护】采样(${srScore}/10)+输出PEQ(${outEqScore}/15)+全通/高阶(${apScore+advScore}/15)+原车修复(${inEqScore+inDelScore}/10)+矩阵保护(${matScore+protScore}/20) ｜ 【30分音源与操控】数字源(${srcScore}/18)+实体线控(${ctrlScore}/12)`
+  };
+}
+
+function formatSwCell(val) {
+  if (val.includes('没有公开')) return `<span class="val-unk">${val}</span>`;
+  if (val.startsWith('有') || val.includes('96kHz') || val.includes('192kHz')) return `<span class="val-yes">${val}</span>`;
+  if (val.startsWith('无')) return `<span class="val-no">${val}</span>`;
+  return `<span>${val}</span>`;
+}
+
+function renderModel() {
+  const id = document.getElementById('modelSelect').value;
+  const item = RAW_MODELS.find(x => x.id === id);
+  if (!item) return;
+  currentModelId = id;
+
+  const isUnk = s => s.includes('没有公开');
+  const typeLabel = item.type === 'pure' ? '纯DSP处理器(无功放)' : 'DSP功放一体机';
+  const scoreData = calculateSoftwareScore(item.sw);
+
+  const dspImpact   = IMPACT_MAP.dsp[item.hw.dspType]     || IMPACT_MAP.dsp.UNKNOWN;
+  const codecImpact = IMPACT_MAP.codec[item.hw.codecType] || IMPACT_MAP.codec.UNKNOWN;
+  const ampImpact   = IMPACT_MAP.amp[item.hw.ampType]     || IMPACT_MAP.amp.UNKNOWN;
+
+  let scoreHtml = '';
+  if (scoreData) {
+    scoreHtml = `
+      <div class="score-box">
+        <div class="score-top">
+          <div>
+            <div style="font-size:0.88rem;color:var(--text-main);font-weight:700;">系统调校与音源操控生态综合分</div>
+            <div class="score-subs">
+              <span class="sub-pill">调校与保护: ${scoreData.tune70} / 70</span>
+              <span class="sub-pill ext">外接音源与操控: ${scoreData.ext30} / 30</span>
+            </div>
+          </div>
+          <div class="score-big">${scoreData.total}<span style="font-size:0.95rem;color:var(--text-muted)">/100</span></div>
+        </div>
+        <div style="font-size:0.73rem;color:var(--text-dim);margin-top:8px;line-height:1.5;">明细: ${scoreData.formula}</div>
+      </div>`;
+  } else {
+    scoreHtml = `
+      <div class="score-box" style="border-color:rgba(245,158,11,0.35);">
+        <div>
+          <div class="score-refused">⚠️ 无法根据可查信息打分</div>
+          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;">部分关键调校底层功能或音源规格未全部公开核实，坚持不作主观估分。</div>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('modelDisplay').innerHTML = `
+    <div class="model-header">
+      <div>
+        <h2>${item.brand} · ${item.model} ${getBadgeHTML(item.status)} <span class="badge b-type">${typeLabel}</span></h2>
+        <div class="meta-line">
+          <span>产地/归属: <strong>${item.origin}</strong></span>
+          <span>通道架构: <strong>${item.channels}</strong></span>
+          <span>信源依据: <strong>${item.source}</strong></span>
+        </div>
+      </div>
+      <button class="btn-copy" onclick="copyTextReport()">📋 复制客观解析报告</button>
+    </div>
+
+    <div class="hw-grid">
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">01</span> 数字音频处理器（DSP主控芯片）</div>
+        <div class="hw-value ${isUnk(item.hw.dsp)?'unknown':''}">${item.hw.dsp}</div>
+        <div class="hw-impact"><strong>声音与性能影响：</strong>${dspImpact}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">02</span> 音频编解码器（ADC / DAC）</div>
+        <div class="hw-value ${isUnk(item.hw.codec)?'unknown':''}">${item.hw.codec}</div>
+        <div class="hw-impact"><strong>声音与性能影响：</strong>${codecImpact}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">03</span> 功率放大级（功放芯片 / MOS架构）</div>
+        <div class="hw-value ${isUnk(item.hw.amp)?'unknown':''}">${item.hw.amp}</div>
+        <div class="hw-impact"><strong>声音与性能影响：</strong>${ampImpact}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">04</span> 模拟运放与前级缓冲（Op-Amps）</div>
+        <div class="hw-value ${isUnk(item.hw.opamp)?'unknown':''}">${item.hw.opamp}</div>
+        <div class="hw-impact">${buildNeutralImpact('opamp', item.hw.opamp)}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">05</span> PCB主板工艺、铜箔厚度与制造品控</div>
+        <div class="hw-value ${isUnk(item.hw.pcb)?'unknown':''}">${item.hw.pcb}</div>
+        <div class="hw-impact">${buildNeutralImpact('pcb', item.hw.pcb)}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">06</span> 电源架构、功率管与高电平保护</div>
+        <div class="hw-value ${isUnk(item.hw.power)?'unknown':''}">${item.hw.power}</div>
+        <div class="hw-impact">${buildNeutralImpact('power', item.hw.power)}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">07</span> 功率电感与核心电容用料（LC滤波与储能）</div>
+        <div class="hw-value ${isUnk(item.hw.lc)?'unknown':''}">${item.hw.lc}</div>
+        <div class="hw-impact">${buildNeutralImpact('lc', item.hw.lc)}</div>
+      </div>
+      <div class="hw-card">
+        <div class="hw-label"><span class="hw-num">08</span> 数字接口、原车总线与接插件用料</div>
+        <div class="hw-value ${isUnk(item.hw.io)?'unknown':''}">${item.hw.io}</div>
+        <div class="hw-impact">${buildNeutralImpact('io', item.hw.io)}</div>
+      </div>
+    </div>
+
+    <div class="speculation-box">
+      <h4>🔍 [工程合理推测 / 同平台与代工关联参考]（此栏仅为技术推演，非官方实证）</h4>
+      <p>${item.speculation}</p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel-box">
+        <h3>🎛️ 调校算法、外接音源与操控生态核查</h3>
+        ${scoreHtml}
+        <table class="algo-table">
+          <tr><td>内部核心处理采样率</td><td>${formatSwCell(item.sw.sampleRate)}</td></tr>
+          <tr><td>输入端独立EQ (原车修复 5分)</td><td>${formatSwCell(item.sw.inputEQ)}</td></tr>
+          <tr><td>输入端延时校正 (去延时 5分)</td><td>${formatSwCell(item.sw.inputDelay)}</td></tr>
+          <tr><td>相位连续修正 (All-Pass全通滤波)</td><td>${formatSwCell(item.sw.allPass)}</td></tr>
+          <tr><td>输出通道均衡规格</td><td>${formatSwCell(item.sw.outputEQ)}</td></tr>
+          <tr><td>高阶算法/特色功能</td><td>${formatSwCell(item.sw.advFeature)}</td></tr>
+          <tr><td>高清外接音源生态 (18分)</td><td>${formatSwCell(item.sw.srcDesc)}</td></tr>
+          <tr><td>官方实体线控生态 (12分)</td><td>${formatSwCell(item.sw.ctrlDesc)}</td></tr>
+        </table>
+      </div>
+
+      <div class="panel-box">
+        <h3>🔬 纯硬件角度客观解读</h3>
+        <p style="font-size:0.94rem;color:#e2e8f0;line-height:1.78;margin-bottom:14px;">${item.summary}</p>
+        <div style="background:var(--bg-main);padding:12px 14px;border-radius:8px;border:1px solid var(--border);font-size:0.83rem;color:var(--text-muted);">
+          <strong style="color:var(--cyan);">📌 查阅说明：</strong><br>
+          本解读严格限定在“已公开的硬件用料与软件/生态矩阵”边界内。若某机型显示“无法根据可查信息打分”，仅代表其公开技术文档不够完整，不代表其实际声音表现差，建议装车前通过实听底噪与RTA实测核验。
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildCatalog() {
+  const brands = [...new Set(RAW_MODELS.map(x => x.brand))];
+  const grid = document.getElementById('catalogGrid');
+  grid.innerHTML = brands.map(b => {
+    const items = RAW_MODELS.filter(x => x.brand === b);
+    const origin = items[0].origin;
+    const links = items.map(x => `
+      <span class="model-tag ${x.status === 'verified' ? 'has-data' : ''}" onclick="jumpToModel('${x.id}')">
+        ${x.model}
+      </span>
+    `).join('');
+    return `
+      <div class="brand-card">
+        <h4>${b} <span style="font-size:0.74rem;color:var(--cyan);font-family:var(--mono);">${items.length}款</span></h4>
+        <div class="brand-origin">${origin}</div>
+        <div class="model-links">${links}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== 4. 双机对比（先选品牌、再选型号联动） ====================
+function populateCompare() {
+  const brands = [...new Set(RAW_MODELS.map(x => x.brand))];
+  const brandA = document.getElementById('compareBrandA');
+  const brandB = document.getElementById('compareBrandB');
+
+  brandA.innerHTML = '';
+  brandB.innerHTML = '';
+  brands.forEach(b => {
+    brandA.add(new Option(b, b));
+    brandB.add(new Option(b, b));
+  });
+
+  brandA.value = "MUSWAY (乐与路)";
+  onCompareBrandChange('A', false);
+  const defA = RAW_MODELS.find(x => x.model === "M6v4-512K");
+  if (defA) document.getElementById('compareA').value = defA.id;
+
+  brandB.value = "爱威 (AWAVE)";
+  onCompareBrandChange('B', false);
+  const defB = RAW_MODELS.find(x => x.model === "DSP16DMAX II");
+  if (defB) document.getElementById('compareB').value = defB.id;
+}
+
+function onCompareBrandChange(side, shouldRender = true) {
+  const brandSel = document.getElementById('compareBrand' + side);
+  const modelSel = document.getElementById('compare' + side);
+  const models = RAW_MODELS.filter(x => x.brand === brandSel.value);
+
+  modelSel.innerHTML = '';
+  models.forEach(x => modelSel.add(new Option(x.model, x.id)));
+  if (shouldRender) renderCompare();
+}
+
+function renderCompare() {
+  const a = RAW_MODELS.find(x => x.id === document.getElementById('compareA').value);
+  const b = RAW_MODELS.find(x => x.id === document.getElementById('compareB').value);
+  if (!a || !b) return;
+
+  const sA = calculateSoftwareScore(a.sw);
+  const sB = calculateSoftwareScore(b.sw);
+
+  document.getElementById('compareResult').innerHTML = `
+    <table class="compare-table">
+      <tr>
+        <th>对比维度</th>
+        <td style="color:var(--cyan);font-weight:700;">${a.brand} · ${a.model} ${getBadgeHTML(a.status)}</td>
+        <td style="color:var(--emerald);font-weight:700;">${b.brand} · ${b.model} ${getBadgeHTML(b.status)}</td>
+      </tr>
+      <tr><th>通道架构</th><td>${a.channels}</td><td>${b.channels}</td></tr>
+      <tr><th>DSP处理器</th><td style="font-family:var(--mono);">${a.hw.dsp}</td><td style="font-family:var(--mono);">${b.hw.dsp}</td></tr>
+      <tr><th>编解码器 (ADC/DAC)</th><td style="font-family:var(--mono);">${a.hw.codec}</td><td style="font-family:var(--mono);">${b.hw.codec}</td></tr>
+      <tr><th>功放放大级</th><td>${a.hw.amp}</td><td>${b.hw.amp}</td></tr>
+      <tr><th>功率电感与核心电容</th><td>${a.hw.lc}</td><td>${b.hw.lc}</td></tr>
+      <tr><th>PCB与制造品控</th><td>${a.hw.pcb}</td><td>${b.hw.pcb}</td></tr>
+      <tr><th>运放与电源管</th><td>${a.hw.opamp}<br><span style="color:var(--text-muted);font-size:0.8rem;">${a.hw.power}</span></td><td>${b.hw.opamp}<br><span style="color:var(--text-muted);font-size:0.8rem;">${b.hw.power}</span></td></tr>
+      <tr><th>高清音源与线控生态</th><td>音源: ${a.sw.srcDesc}<br>线控: ${a.sw.ctrlDesc}</td><td>音源: ${b.sw.srcDesc}<br>线控: ${b.sw.ctrlDesc}</td></tr>
+      <tr><th>输入EQ / 去延时 / 全通</th><td>InEQ: ${a.sw.inputEQ} | 去延时: ${a.sw.inputDelay} | All-Pass: ${a.sw.allPass}</td><td>InEQ: ${b.sw.inputEQ} | 去延时: ${b.sw.inputDelay} | All-Pass: ${b.sw.allPass}</td></tr>
+      <tr><th>调校+生态综合分(70+30)</th><td>${sA ? `<strong>${sA.total}/100</strong> (${sA.tune70}+${sA.ext30})` : '<span style="color:var(--amber);">无法根据可查信息打分</span>'}</td><td>${sB ? `<strong>${sB.total}/100</strong> (${sB.tune70}+${sB.ext30})` : '<span style="color:var(--amber);">无法根据可查信息打分</span>'}</td></tr>
+      <tr><th>纯硬件客观解读</th><td>${a.summary}</td><td>${b.summary}</td></tr>
+    </table>
+  `;
+}
+
+function copyTextReport() {
+  const item = RAW_MODELS.find(x => x.id === currentModelId);
+  if (!item) return;
+  const sc = calculateSoftwareScore(item.sw);
+  const txt = `【${item.brand} · ${item.model} 客观硬件解析】
+• 通道架构：${item.channels}
+• DSP处理器：${item.hw.dsp}
+• 音频编解码：${item.hw.codec}
+• 功放放大级：${item.hw.amp}
+• PCB与品控：${item.hw.pcb}
+• 电感与电容：${item.hw.lc}
+• 运放与电源：${item.hw.opamp} | ${item.hw.power}
+• 音源与线控：${item.sw.srcDesc} | ${item.sw.ctrlDesc}
+• 软件核查：采样率(${item.sw.sampleRate}) / Input EQ(${item.sw.inputEQ}) / 去原厂延时(${item.sw.inputDelay}) / 全通(${item.sw.allPass}) ${sc ? '· 综合分:' + sc.total + '/100 (调校' + sc.tune70 + '+生态' + sc.ext30 + ')' : '· 无法根据可查信息打分'}
+• 客观总结：${item.summary}
+• 信息来源：${item.source}
+⚠️ 提醒：DSP功放硬件素质大约占25%，喇叭单元大约占25%，安装工艺与科学调音大约占50%。`;
+  navigator.clipboard.writeText(txt).then(() => alert('已复制客观解析文本！'));
+}
+
+init();
+</script>
+</body>
+</html>
